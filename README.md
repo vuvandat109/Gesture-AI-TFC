@@ -201,7 +201,7 @@ Verify that:
 
 ## Deployment on Vercel
 
-Vercel serves this Flask application as a Python Function. Import this GitHub repository from the Vercel dashboard and keep the project root at the repository root. The repository's `.python-version` selects Python 3.12.8. Vercel detects Flask from `requirements.txt` and serves the existing templates and static files.
+Vercel serves this Flask application as a Python Function. Import this GitHub repository from the Vercel dashboard and keep the project root at the repository root. The repository's `.python-version` selects Python 3.12, which is supported by Vercel. Vercel detects Flask from `requirements.txt` and serves the existing templates and static files.
 
 ### Required environment variables
 
