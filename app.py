@@ -26,10 +26,10 @@ app.config.update(
 )
 accounts = AccountStore()
 accounts.initialize()
-if os.environ.get('RENDER') and accounts.backend == 'sqlite':
-    app.logger.warning('DATABASE_URL missing: accounts are on ephemeral SQLite. Configure PostgreSQL for persistence.')
-if os.environ.get('RENDER') and not os.environ.get('SECRET_KEY'):
-    app.logger.warning('Set a stable SECRET_KEY for sessions across workers and restarts.')
+if accounts.backend == 'sqlite':
+    app.logger.warning('DATABASE_URL missing: account storage uses temporary SQLite and will not persist reliably on serverless hosting. Configure PostgreSQL.')
+if not os.environ.get('SECRET_KEY'):
+    app.logger.warning('Set a stable SECRET_KEY in the hosting environment for reliable sessions across workers and restarts.')
 
 MODEL_PATH = ROOT / 'models' / 'gesture_real_v1.joblib'
 # Never silently fall back to the old synthetic model.
