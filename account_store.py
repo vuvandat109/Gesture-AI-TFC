@@ -12,7 +12,10 @@ class DuplicateUsername(Exception):
 class AccountStore:
     def __init__(self, url=None, path=None):
         self.url = (url if url is not None else os.environ.get('DATABASE_URL', '')).strip()
-        self.path = Path(path or os.environ.get('DATABASE_PATH', Path(__file__).parent / 'instance/users.db'))
+        configured_path = os.environ.get('DATABASE_PATH')
+        default_path = (Path('/tmp/gesture-ai-tfc-users.db')
+                        if os.environ.get('VERCEL') else Path(__file__).parent / 'instance/users.db')
+        self.path = Path(path or configured_path or default_path)
         if self.url and not self.url.startswith(('postgres://', 'postgresql://')):
             raise ValueError('DATABASE_URL must use PostgreSQL.')
         self.backend = 'postgresql' if self.url else 'sqlite'
