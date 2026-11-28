@@ -212,7 +212,7 @@ Connect a PostgreSQL database before enabling user registration. Vercel function
 | `DATABASE_URL` | Connection string from a PostgreSQL provider, such as Neon |
 | `SECRET_KEY` | A long random secret generated privately |
 | `COOKIE_SECURE` | `1` for the Vercel HTTPS deployment |
-| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` if the build reports that the PyTorch function bundle exceeds the standard size limit |
+| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | Set to `1` for this 935 MB PyTorch bundle to opt in to Vercel Large Functions (up to 5 GB, Fluid Compute required) |
 
 Set these values in Vercel Project Settings → Environment Variables. Do not commit the database URL or secret to GitHub. Choose the production, preview, or development environments where each value should apply, then redeploy.
 
