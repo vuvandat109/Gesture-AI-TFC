@@ -19,7 +19,7 @@ This project is developed from [Gesture-AI-Web](https://github.com/vuvandat109/G
 - Password hashing and CSRF protection.
 - SQLite and PostgreSQL database support.
 - Flask-based prediction API.
-- Support for deployment on Render.
+- Support for deployment on Render and Vercel.
 
 ## Model Architecture
 
@@ -142,7 +142,7 @@ Input requirements:
 
 - Minimum: 20 rows.
 - Maximum: 10,000 rows.
-- Maximum upload size: 5 MB.
+- Maximum upload size: 5 MB locally and 4 MB on Vercel to fit the function request limit.
 - Six motion sensor channels are required.
 
 The application preprocesses the input into a 178-step window before inference.
@@ -198,6 +198,29 @@ Verify that:
 - The prediction API responds correctly.
 
 **Note:** The trained model is available in the repository, but successful deployment on a new Render service has not yet been independently verified.
+
+## Deployment on Vercel
+
+Vercel serves this Flask application as a Python Function. Import this GitHub repository from the Vercel dashboard and keep the project root at the repository root. The repository's `.python-version` selects Python 3.12.8. Vercel detects Flask from `requirements.txt` and serves the existing templates and static files.
+
+### Required environment variables
+
+Connect a PostgreSQL database before enabling user registration. Vercel function filesystems are temporary, so the default SQLite file is not persistent across function instances.
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Connection string from a PostgreSQL provider, such as Neon |
+| `SECRET_KEY` | A long random secret generated privately |
+| `COOKIE_SECURE` | `1` for the Vercel HTTPS deployment |
+| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` if the build reports that the PyTorch function bundle exceeds the standard size limit |
+
+Set these values in Vercel Project Settings → Environment Variables. Do not commit the database URL or secret to GitHub. Choose the production, preview, or development environments where each value should apply, then redeploy.
+
+### Verify the deployment
+
+Open `/api/health` on the deployed domain. Confirm `model_ready` is `true`, the model name includes `TF-C`, and `account_storage` is `postgresql`. Register and log in with a test account, then try a small valid sensor file. Vercel accepts uploads up to 4 MB in this application because its function request body limit is lower than the previous 5 MB application limit.
+
+The model's pretrained and fine-tuned checkpoints are excluded from the Vercel deployment package. The inference bundle `models/gesture_real_v1.joblib` remains included. No live Vercel deployment or cloud database has been verified by this repository change.
 
 ## Model Training
 

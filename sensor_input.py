@@ -12,6 +12,7 @@ reader deliberately does not pretend to use gyroscope for predictions.
 from __future__ import annotations
 
 import io
+import os
 import re
 import zipfile
 from pathlib import Path
@@ -19,7 +20,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+# Vercel Functions reject request bodies above 4.5 MB before Flask receives them.
+# Leave headroom for multipart boundaries while preserving the 5 MiB local limit.
+MAX_UPLOAD_BYTES = (4 * 1024 * 1024 if os.environ.get('VERCEL') else 5 * 1024 * 1024)
 MAX_SENSOR_CSV_BYTES = 5 * 1024 * 1024
 ALLOWED_EXTENSIONS = {'.csv', '.txt', '.zip'}
 
@@ -93,7 +96,8 @@ def read_accelerometer(uploaded_bytes: bytes, filename: str) -> tuple[np.ndarray
     if not uploaded_bytes:
         raise ValueError('File tải lên trống.')
     if len(uploaded_bytes) > MAX_UPLOAD_BYTES:
-        raise ValueError('File tải lên vượt quá 5 MB.')
+        limit_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise ValueError(f'File tải lên vượt quá {limit_mb} MB.')
 
     data = _extract_zip_csv(uploaded_bytes) if suffix == '.zip' else uploaded_bytes
     frame = _read_table(data)

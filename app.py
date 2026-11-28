@@ -63,7 +63,8 @@ def database_unavailable(error):
 
 @app.errorhandler(RequestEntityTooLarge)
 def too_large(e):
-    return jsonify(error='Tệp lớn hơn 5 MB.'), 413
+    limit_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+    return jsonify(error=f'Tệp lớn hơn {limit_mb} MB.'), 413
 
 @app.get('/')
 def index():
@@ -150,7 +151,7 @@ def predict():
         return jsonify(error=f'Dữ liệu không hợp lệ: {error}'), 400
     except Exception:
         app.logger.exception('Gesture inference failed')
-        return jsonify(error='Không thể chạy mô hình. Kiểm tra log trên Render để biết lỗi chi tiết.'), 500
+        return jsonify(error='Không thể chạy mô hình. Kiểm tra nhật ký của máy chủ để biết lỗi chi tiết.'), 500
 
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG') == '1', host='0.0.0.0', port=int(os.environ.get('PORT', '5000')))
