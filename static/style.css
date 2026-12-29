@@ -47,3 +47,34 @@
     pointer-events: none;
   }
 }
+
+.confidence { font-variant-numeric: tabular-nums; }
+.dropzone.accepted .cloud-icon { position: relative; }
+.dropzone.accepted .cloud-icon::after {
+  content: '✓'; position:absolute; right:0; bottom:3px;
+  border:2px solid white; border-radius:50%; background:#21885f; color:white;
+  width:21px; height:21px; line-height:21px; font-size:14px; font-weight:700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,.dropzone { transition: transform .18s ease, box-shadow .22s ease, background-color .2s, border-color .2s; }
+  .choose-btn,.predict-btn { position:relative; overflow:hidden; }
+  .choose-btn:hover,.predict-btn:hover:not(:disabled),.auth-submit:hover {
+    transform:translateY(-2px); box-shadow:0 6px 15px #386bc930;
+  }
+  button:active:not(:disabled) { transform:scale(.975)!important; }
+  .predict-btn::after { content:'';position:absolute;width:100%;aspect-ratio:1;border-radius:50%;background:#fff4;
+    pointer-events:none;transform:scale(1.2);opacity:0;transition:transform .5s,opacity .55s; }
+  .predict-btn:active::after { transition:none;transform:scale(0);opacity:1; }
+  .account-menu,.auth-modal { animation: arrive .22s ease-out; }
+  .account-menu button:hover { transform:translateX(2px); }
+  .dropzone.drag { transform:scale(1.012);box-shadow:0 0 0 4px #386bc91a; }
+  .dropzone:not(.accepted) .cloud-icon { animation: drift 3.4s ease-in-out infinite; }
+  .dropzone.accepted .cloud-icon::after,.dropzone.accepted strong { animation:arrive .32s ease-out; }
+  .inferring .heading-icon { animation:pulse 1s ease-in-out infinite; }
+  .inferring #progressBar { background:linear-gradient(105deg,#21885f 30%,#9ee6c6 50%,#21885f 70%);
+    background-size:220% 100%;animation:scan 1.1s linear infinite; }
+  @keyframes arrive { from { opacity:0;transform:translateY(-5px) scale(.97); } }
+  @keyframes drift { 50% {transform:translateY(-4px);} }
+  @keyframes pulse { 50% {box-shadow:0 0 0 5px #386bc91c;transform:scale(1.05);} }
+  @keyframes scan { from {background-position:180% 0;} to {background-position:0 0;} }
+}

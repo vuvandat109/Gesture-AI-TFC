@@ -1,6 +1,7 @@
 """Gesture AI: Flask login + CSV inference using a real-data trained gesture model."""
 import os
 import secrets
+from time import perf_counter
 import sqlite3
 from pathlib import Path
 
@@ -152,8 +153,10 @@ def predict():
             extractor = MODEL.prepare
         labels = bundle.get('labels', KEY_TO_LABEL)
         values, data_source = reader(uploaded.read(), uploaded.filename)
+        started = perf_counter()
         window = extractor(values)
         probabilities = MODEL.predict_proba(window.reshape(1,-1))[0]
+        inference_ms = round((perf_counter() - started) * 1000, 2)
         preview = {}
         if tfc and request.form.get('preview') == '1':
             # Same 178 normalized samples supplied to inference, in sensor order.
@@ -166,7 +169,7 @@ def predict():
         return jsonify(
             prediction=predictions[0]['label'], gesture_key=predictions[0]['key'],
             **test_metrics(INFO),
-            probabilities=predictions, **preview,
+            probabilities=predictions, inference_ms=inference_ms, **preview,
             # Legacy API clients still read the highest per-file probability.
             confidence=predictions[0]['probability'],
             status='UNCERTAIN' if max(probabilities) < 0.70 else 'OK',

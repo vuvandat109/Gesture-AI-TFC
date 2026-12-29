@@ -100,6 +100,16 @@ class FunctionalTests(unittest.TestCase):
         for field in ('probabilities', 'confidence', 'gesture_key'):
             self.assertEqual(preview[field], normal[field])
 
+    def test_demo_files_use_authenticated_inference(self):
+        self.login()
+        for i, key in enumerate(['up','down','left','right','circle'], 1):
+            with self.subTest(gesture=key):
+                payload = (ROOT / 'static' / 'demo' / f'{i}.csv').read_bytes()
+                result = self.upload(payload, 'sample.csv').get_json()
+                self.assertEqual(result['gesture_key'], key)
+                self.assertGreaterEqual(result['inference_ms'], 0)
+                self.assertEqual(result['confidence'], result['probabilities'][0]['probability'])
+
     def test_F14_no_file(self):
         """Authenticated upload without file -> 400."""
         self.login();self.assertEqual(self.post('/api/predict',data={}).status_code,400)

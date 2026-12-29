@@ -333,3 +333,9 @@ Gesture-AI-TFC/
 ---
 
 **Project repository:** [vuvandat109/Gesture-AI-TFC](https://github.com/vuvandat109/Gesture-AI-TFC)
+
+### Demo controls
+
+After signing in, open the account menu and select **Demo 5 cử chỉ**. Use **Dừng demo**, Escape, or choose another file to interrupt playback. **Giọng đọc** enables Vietnamese browser speech for this page. Voice availability depends on the browser and installed voices. The displayed duration measures preprocessing and model inference on the server and excludes network time.
+
+The five CSVs under `static/demo/` are illustrative simulations derived from class averages of the first 4,000 pretraining windows with added Gaussian noise. They were selected for correct recognition. Each is sent through the regular authenticated prediction API. These demonstration examples are unsuitable for estimating accuracy.

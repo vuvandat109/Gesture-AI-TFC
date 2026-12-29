@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Gesture AI — Nhận diện cử chỉ</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='replay1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='showcase1') }}">
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +19,8 @@
       <div id="accountMenu" class="account-menu hidden">
         <button id="loginMenu">Đăng nhập</button>
         <button id="registerMenu">Đăng ký tài khoản</button>
+        <button id="demoMenu" class="hidden">Demo 5 cử chỉ</button>
+        <button id="voiceMenu" aria-pressed="false">Giọng đọc · Tắt</button>
         <button id="logoutMenu" class="hidden">Đăng xuất</button>
       </div>
     </div>
@@ -80,7 +82,7 @@
     </div>
   </div>
   <script>window.__INITIAL_USER__ = {{ username|tojson }};</script>
-  <script src="{{ url_for('static', filename='app.js', v='replay1') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='showcase1') }}"></script>
   <script src="{{ url_for('static', filename='replay.js', v='1') }}"></script>
 </body>
 </html>
