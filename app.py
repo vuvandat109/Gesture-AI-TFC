@@ -164,12 +164,16 @@ def predict():
             probabilities=predictions,
             # Legacy API clients still read the highest per-file probability.
             confidence=predictions[0]['probability'],
+            status='UNCERTAIN' if max(probabilities) < 0.70 else 'OK',
             recommend_retry=bool(max(probabilities) < 0.70),
             rows=len(values), model_name=INFO['model_name'], real_data=True,
             model_version=INFO.get('model_version', INFO.get('finetuned_sha256')),
             input_format=data_source, gyro_used_by_model=sensor6,
             caveat=INFO.get('evaluation', 'Khác biệt thiết bị có thể ảnh hưởng dự đoán.')
         )
+    except TimeoutError:
+        return jsonify(status='FALLBACK', recommend_retry=True,
+                       error='Dự đoán quá thời gian. Vui lòng thử lại với một cử chỉ.'), 504
     except (ValueError, TypeError) as error:
         return jsonify(error=f'Dữ liệu không hợp lệ: {error}'), 400
     except Exception:

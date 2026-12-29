@@ -10,9 +10,9 @@ def record(id,condition,expected,actual,passed):rows.append(dict(id=id,condition
 with patch.object(web.MODEL,'predict_proba',return_value=np.array([[.95,.0125,.0125,.0125,.0125]])):
  r=case.upload();record('AC01','Controlled high-confidence output (mock)','HTTP 200; prediction shown with confidence 95%',f'HTTP {r.status_code}, confidence={r.json.get("confidence")}',r.status_code==200 and r.json.get('confidence')==95)
 with patch.object(web.MODEL,'predict_proba',return_value=np.array([[.4,.2,.15,.15,.1]])):
- r=case.upload();record('AC02','Controlled confidence 40% (mock); proposed threshold 80%','UNCERTAIN state and human-review warning',f'HTTP {r.status_code}; status={r.json.get("status")}; confidence={r.json.get("confidence")}',r.json.get('status')=='UNCERTAIN')
+ r=case.upload();record('AC02','Controlled confidence 40% (mock); retry threshold 70%','UNCERTAIN state and retry recommendation',f'HTTP {r.status_code}; status={r.json.get("status")}; confidence={r.json.get("confidence")}',r.json.get('status')=='UNCERTAIN' and r.json.get('recommend_retry') is True)
 with patch.object(web.MODEL,'predict_proba',side_effect=TimeoutError('Injected timeout')):
- r=case.upload();record('AC03','Injected TimeoutError; this does not test an actual time budget','FALLBACK state and usable alternative/retry guidance',f'HTTP {r.status_code}; no FALLBACK state',r.json.get('status')=='FALLBACK')
+ r=case.upload();record('AC03','Injected TimeoutError; this does not test an actual time budget','FALLBACK state and usable alternative/retry guidance',f'HTTP {r.status_code}; status={r.json.get("status")}',r.json.get('status')=='FALLBACK' and r.json.get('recommend_retry') is True and bool(r.json.get('error')))
 with patch.object(web.MODEL,'predict_proba') as m:
  r=case.upload(b'not CSV','invalid.exe');record('AC04','Unsupported input file','HTTP 400 and model not called',f'HTTP {r.status_code}; model_called={m.called}',r.status_code==400 and not m.called)
 routes={str(r) for r in web.app.url_map.iter_rules()}
