@@ -13,6 +13,7 @@ from account_store import AccountStore, DuplicateUsername
 import psycopg
 from sensor_input import read_accelerometer, MAX_UPLOAD_BYTES, ALLOWED_EXTENSIONS
 from sensor_model import read_motion, motion_features
+from hybrid import load_hybrid
 from tfc_model import prepare_window, TFCInference, TunedTFCInference, test_metrics
 
 ROOT = Path(__file__).resolve().parent
@@ -37,6 +38,8 @@ if MODEL_PATH.is_file():
     bundle = joblib.load(MODEL_PATH)
     INFO = bundle['info']
     MODEL = bundle['model'] if INFO.get('feature_version') == 'tfc6_v1' and isinstance(bundle.get('model'), TFCInference) else None
+    if isinstance(MODEL, TunedTFCInference):
+        MODEL, INFO = load_hybrid(bundle)
     if MODEL is None:
         INFO = {'model_name': 'TF-C chưa sẵn sàng', 'trained_from': 'NONE'}
 else:
@@ -80,7 +83,7 @@ def health():
     return jsonify(
         status='ok', account_storage=accounts.backend, model_ready=MODEL is not None,
         model=INFO['model_name'], training_source=INFO['trained_from'],
-        model_version=INFO.get('finetuned_sha256'),
+        model_version=INFO.get('model_version', INFO.get('finetuned_sha256')),
         heldout_test_accuracy=INFO.get('heldout_test_accuracy'),
         heldout_test_macro_f1=INFO.get('heldout_test_macro_f1'),
         **test_metrics(INFO if MODEL is not None else None),
@@ -161,8 +164,9 @@ def predict():
             probabilities=predictions,
             # Legacy API clients still read the highest per-file probability.
             confidence=predictions[0]['probability'],
+            recommend_retry=bool(max(probabilities) < 0.70),
             rows=len(values), model_name=INFO['model_name'], real_data=True,
-            model_version=INFO.get('finetuned_sha256'),
+            model_version=INFO.get('model_version', INFO.get('finetuned_sha256')),
             input_format=data_source, gyro_used_by_model=sensor6,
             caveat=INFO.get('evaluation', 'Khác biệt thiết bị có thể ảnh hưởng dự đoán.')
         )

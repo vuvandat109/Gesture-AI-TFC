@@ -5,11 +5,11 @@
 [![Application and PostgreSQL tests](https://github.com/vuvandat109/Gesture-AI-TFC/actions/workflows/tests.yml/badge.svg)](https://github.com/vuvandat109/Gesture-AI-TFC/actions/workflows/tests.yml)
 [![Docker CI/CD](https://github.com/vuvandat109/Gesture-AI-TFC/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/vuvandat109/Gesture-AI-TFC/actions/workflows/docker-publish.yml)
 
-Gesture AI TF-C is a Flask application that classifies motion recordings into five gesture classes: **Up, Down, Left, Right, and Circle**. It uses a trained six-channel TF-C neural network to return a predicted gesture and per-class probabilities. Users can register, sign in, and upload compatible Sensor Logger recordings.
+Gesture AI TF-C is a Flask application that classifies motion recordings into five gesture classes: **Up, Down, Left, Right, and Circle**. It uses a six-channel TF-C model with two temporal CNNs to return a predicted gesture and per-class probabilities. Users can register, sign in, and upload compatible Sensor Logger recordings.
 
 The project builds on [Gesture-AI-Web](https://github.com/vuvandat109/Gesture-AI-Web). The previously used PCA classifier is retained as a comparison baseline, while the deployed inference bundle uses TF-C. **A trained inference bundle is included, so retraining is not required to start the application.**
 
-> **Research limitation:** The tuned TF-C model correctly classified **544 of 1,040** held-out windows (**52.31%**). The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
+> **Research limitation:** The hybrid correctly classified **601 of 1,040** held-out windows (**57.79%**). The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
 
 ## Contents
 
@@ -56,7 +56,7 @@ Per-window normalization
 TF-C time-domain and frequency-domain encoders
         |
         v
-Supervised classification head
+Supervised classification head + parallel temporal CNN scores from the normalized input
         |
         v
 Five class probabilities + predicted gesture
@@ -66,17 +66,33 @@ TF-C is based on self-supervised contrastive pre-training across time and freque
 
 | Property | Value |
 | --- | --- |
-| Model | TF-C (six-channel adaptation) |
+| Model | TF-C + two 1D CNNs |
 | Framework | PyTorch |
 | Input window | 178 time steps × 6 channels |
 | Channels | `acc_x`, `acc_y`, `acc_z`, `gyro_x`, `gyro_y`, `gyro_z` |
 | Classes | `up`, `down`, `left`, `right`, `circle` |
-| Inference bundle | `models/gesture_real_v1.joblib` |
+| Inference bundle | `models/gesture_real_v1.joblib`, `models/temporal.pt`, `models/hybrid_report.json` |
 | Previous baseline | PCA model archived under `models/baseline_pca/` |
 
 ## Experimental results
 
-The following figures come from the checked-in [training report](models/training_report.json), not from a new independent benchmark.
+The [hybrid report](models/hybrid_report.json) compares both models on the same grouped test split. The training protocols differ. The CNNs use 3,120 training windows plus **20,800 extra supervised labels** from the pretraining provenance manifest. TF-C pretraining itself remains self-supervised. Neither model uses metadata as inference features.
+
+| Metric | TF-C | TF-C + CNN |
+| --- | ---: | ---: |
+| Accuracy | 52.31% | 57.79% |
+| Macro F1 | 52.94% | 58.28% |
+| Mean top probability | 54.54% | 59.38% |
+| Top-label calibration error (10 equal bins) | 6.66% | 4.07% |
+| Negative log likelihood | 1.173 | 1.038 |
+
+The app recommends recording again below 70% confidence. This threshold covers 376/1,040 windows with 350 correct (93.09% on that subset). All 1,040 count toward accuracy. The test split has been reused across releases.
+
+The CNNs subtract each channel mean, pool six points at stride four and average logits across seven circular shifts. Validation log loss selects fusion weights (25% TF-C log probabilities, 37.5% per CNN) and temperature (0.75). Rebuild with the original Kaggle archive and the bundled base model using `python build_hybrid.py data.zip candidate --evaluate`. Omit `--evaluate` for validation only. The release used PyTorch 2.16.0+cpu and seeds 0 and 2. Numerical results can vary across runtimes. Keep the three candidate files together when installing under `models/`. Run `python scripts/verify_dataset_inference.py --data data.zip --all` after installation.
+
+### Base TF-C results
+
+These figures describe the [base checkpoint](models/training_report.json).
 
 | Metric | Recorded value |
 | --- | ---: |
@@ -163,7 +179,7 @@ The application upload limit is **5 MiB locally** or **4 MiB on Vercel**. Upload
 
 All `POST` requests require the current session's `X-CSRF-Token` header. Registration and login accept JSON credentials; prediction accepts a multipart upload under the `file` field. Successful registration does not log in automatically.
 
-Both `GET /api/health` and `POST /api/predict` return `accuracy` in percent, `test_correct` and `test_samples` from the loaded TF-C evaluation. These fields are null when the evaluation is missing or inconsistent. The health field `heldout_test_accuracy` is the original fraction. The interface displays `confidence`, the highest class probability for the uploaded file. Held-out accuracy remains available through the API.
+Both `GET /api/health` and `POST /api/predict` return `accuracy` in percent, `test_correct` and `test_samples` from the loaded hybrid evaluation. These fields are null when the evaluation is missing or inconsistent. The health field `heldout_test_accuracy` is the original fraction. The interface displays `confidence`, the highest class probability for the uploaded file. Held-out accuracy remains available through the API.
 
 For deployment verification, request `GET /api/health`. A healthy model reports `model_ready: true`; persistent PostgreSQL storage reports `account_storage: "postgresql"`. The health endpoint alone does not prove that registration and persistence work end-to-end.
 
@@ -239,7 +255,7 @@ python select_tfc.py data.zip centered edges
 python export_tuned.py data.zip staged
 ```
 
-Copy the contents of the reviewed staging directory into `models/` to install a new release. Run `python scripts/verify_tfc_release.py` to validate the installed release. Run `python scripts/verify_dataset_inference.py --data data.zip --all` for an authenticated local Flask check of every held-out CSV, using only the six sensor columns. The original `train_tfc.py` trains both stages with the earlier per-window normalization. The tuned model uses per-window offset removal (edges), train-only channel scales, a nine-sample moving average and the mean logits across 5 shifts of the same window. Training results can vary between PyTorch versions and hardware.
+A replacement TF-C checkpoint requires rebuilding the hybrid against that checkpoint in a separate checkout before installing the complete release. Run `python scripts/verify_tfc_release.py` to validate the installed release. Run `python scripts/verify_dataset_inference.py --data data.zip --all` for an authenticated local Flask check of every held-out CSV, using only the six sensor columns. The original `train_tfc.py` trains both stages with the earlier per-window normalization. The tuned model uses per-window offset removal (edges), train-only channel scales, a nine-sample moving average and the mean logits across 5 shifts of the same window. Training results can vary between PyTorch versions and hardware.
 
 The training process uses self-supervised time/frequency contrastive pre-training followed by full-network supervised fine-tuning. The repository contains model weights, checkpoints, training history, and recorded metrics. Training can require substantial time and memory; **normal application use does not require retraining**.
 

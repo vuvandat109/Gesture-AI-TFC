@@ -117,9 +117,16 @@ def main() -> None:
     output = bundle["model"].predict_proba(np.zeros((1, 6 * 178), dtype=np.float32))
     if output.shape != (1, 5) or not np.isfinite(output).all() or not np.allclose(output.sum(1), 1, atol=1e-5):
         fail("Exported TF-C model does not produce valid five-class probabilities")
+    from hybrid import load_hybrid
+    hybrid, info = load_hybrid(bundle)
+    check_confusion(info['test_confusion_matrix'], info['heldout_test_accuracy'], info['test_samples'])
+    scores = hybrid.predict_proba(np.zeros((1, 6 * 178), dtype=np.float32))
+    if scores.shape != (1, 5) or not np.isfinite(scores).all() or not np.allclose(scores.sum(1), 1):
+        fail("Invalid hybrid scores")
+    print(f"Hybrid test accuracy={info['heldout_test_accuracy']:.4%}")
     print("PASS: real TF-C checkpoints, SHA-256, 80-epoch log, evaluation and inference model")
     print(f"Test accuracy={accuracy:.4%}; macro-F1={f1:.4%}; selected epoch={selected}")
-    print(f"Serving model SHA-256: {digest(MODELS / 'gesture_real_v1.joblib')}")
+    print(f"Base model SHA-256: {digest(MODELS / 'gesture_real_v1.joblib')}")
 
 
 if __name__ == "__main__":

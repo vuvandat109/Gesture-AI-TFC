@@ -1,0 +1,83 @@
+{
+  "weights": [
+    0.25,
+    0.375,
+    0.375
+  ],
+  "temperature": 0.75,
+  "base_sha256": "194d10fc40ab324b8f0cb5f646bb6630a2d4c0a9eebf36231d6b3d2e5c953cac",
+  "temporal_sha256": "91158cdaa4d0408cc2e715a179613c1045860f97e25b78b061c2692cd9ed5026",
+  "model_name": "TF-C + temporal CNN",
+  "validation": {
+    "accuracy": 0.5961538461538461,
+    "macro_f1": 0.5988512516572394,
+    "confidence": 0.5971032977104187,
+    "ece": 0.031272124499082565,
+    "nll": 0.9877104759216309,
+    "brier": 0.4913466022669616,
+    "high_count": 396,
+    "high_correct": 372
+  },
+  "trained_from": "TF-C + CNN: 3120 train and 20800 additional manifest-labeled windows",
+  "model_version": "78003580d1a914bafb42bff1402c859aa01573b4208c73d01ed680960ea3fa40",
+  "test": {
+    "accuracy": 0.5778846153846153,
+    "macro_f1": 0.5828092382262875,
+    "confidence": 0.5938078761100769,
+    "ece": 0.040702395141124725,
+    "nll": 1.037697672843933,
+    "brier": 0.5144394750148472,
+    "high_count": 376,
+    "high_correct": 350
+  },
+  "baseline_test": {
+    "accuracy": 0.5230769230769231,
+    "macro_f1": 0.5294372308707327,
+    "confidence": 0.5453651547431946,
+    "ece": 0.06659027189016342,
+    "nll": 1.1734023094177246,
+    "brier": 0.5784802004718896,
+    "high_count": 289,
+    "high_correct": 261
+  },
+  "heldout_test_accuracy": 0.5778846153846153,
+  "heldout_test_macro_f1": 0.5828092382262875,
+  "test_samples": 1040,
+  "test_confusion_matrix": [
+    [
+      124,
+      22,
+      22,
+      35,
+      5
+    ],
+    [
+      14,
+      125,
+      33,
+      26,
+      10
+    ],
+    [
+      18,
+      40,
+      115,
+      25,
+      10
+    ],
+    [
+      14,
+      29,
+      41,
+      121,
+      3
+    ],
+    [
+      12,
+      26,
+      30,
+      24,
+      116
+    ]
+  ]
+}

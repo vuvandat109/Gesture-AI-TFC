@@ -53,6 +53,19 @@ class TrainedReleaseTests(unittest.TestCase):
             else:
                 direct = net(signal).softmax(1).numpy()[0]
         np.testing.assert_allclose(adapter_probs, direct, atol=1e-7)
+        # Independently reconstruct the deployed fusion on top of the checked TF-C output.
+        from hybrid import temporal_net
+        policy = json.loads((ROOT / 'models/hybrid_report.json').read_text())
+        states = torch.load(ROOT / 'models/temporal.pt', weights_only=True, map_location='cpu')
+        a = torch.from_numpy(window.reshape(1, 6, 178))
+        a = torch.nn.functional.avg_pool1d(a - a.mean(2, keepdim=True), 6, 4, 2)
+        with torch.no_grad():
+            combined = torch.from_numpy(direct).clamp_min(1e-12).log() * policy['weights'][0]
+            for weight, state in zip(policy['weights'][1:], states, strict=True):
+                cnn = temporal_net().eval()
+                cnn.load_state_dict(state)
+                combined += weight * cnn(torch.cat([a.roll(i, -1) for i in range(-3,4)])).mean(0)
+            direct = (combined / policy['temperature']).softmax(0).numpy()
         case = application_tests.FunctionalTests()
         case.setUp()
         self.assertEqual(case.login().status_code, 200)
@@ -65,9 +78,10 @@ class TrainedReleaseTests(unittest.TestCase):
         self.assertTrue(result['gyro_used_by_model'])
         self.assertIn('TF-C', result['model_name'])
         health = case.client.get('/api/health').get_json()
-        self.assertEqual(health['model_version'], bundle['info']['finetuned_sha256'])
+        self.assertEqual(health['model_version'], policy['model_version'])
         self.assertEqual(result['model_version'], health['model_version'])
-        saved = np.load(ROOT / 'models/test_predictions.npz')
+        self.assertEqual(result['recommend_retry'], bool(direct.max() < .7))
+        saved = np.load(ROOT / 'models/hybrid_predictions.npz')
         correct = int((saved['probabilities'].argmax(1) == saved['labels']).sum())
         total = len(saved['labels'])
         for payload in (health, result):
@@ -94,6 +108,18 @@ class TrainedReleaseTests(unittest.TestCase):
         self.assertEqual(probs.shape, (1040, 5))
         np.testing.assert_allclose(probs.sum(1), 1, atol=1e-6)
         self.assertAlmostEqual(float((probs.argmax(1) == labels).mean()), report['heldout_test_accuracy'])
+
+    def test_hybrid_predictions(self):
+        saved = np.load(ROOT / 'models/hybrid_predictions.npz')
+        old = np.load(ROOT / 'models/test_predictions.npz')
+        for key in ('indices', 'labels'):
+            np.testing.assert_array_equal(saved[key], old[key])
+        p = saved['probabilities']
+        np.testing.assert_allclose(p.sum(1), 1, atol=1e-6)
+        self.assertTrue((p >= 0).all())
+        correct = p.argmax(1) == saved['labels']
+        self.assertAlmostEqual(float(correct.mean()), web.INFO['heldout_test_accuracy'])
+        self.assertEqual(int((correct & (p.max(1) >= .7)).sum()), web.INFO['test']['high_correct'])
 
     def test_baseline_cannot_be_serving_adapter(self):
         self.assertIsInstance(web.MODEL, TFCInference)

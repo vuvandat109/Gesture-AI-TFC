@@ -50,6 +50,7 @@ function percent(value) {
 function resetResult() {
   $('prediction').textContent = 'Chưa có';
   $('confidence').textContent = '--%';
+  $('retryHint').textContent = '';
   $('gestureImage').src = '/static/gestures/none.svg';
   $('gestureImage').alt = 'Chưa có cử chỉ được dự đoán';
   const note = document.createElement('p');
@@ -60,6 +61,8 @@ function resetResult() {
 function renderResult(result){
   $('prediction').textContent = result.prediction;
   $('confidence').textContent = percent(result.confidence);
+  $('retryHint').textContent = result.recommend_retry
+    ? 'Độ tin cậy dưới 70%. Hãy ghi lại một cử chỉ rõ ràng.' : '';
   const key = GESTURE_ICONS.has(result.gesture_key) ? result.gesture_key : 'none';
   const icon = $('gestureImage');
   icon.src = '/static/gestures/' + key + '.svg';

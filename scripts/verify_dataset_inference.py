@@ -21,7 +21,7 @@ def main():
     parser.add_argument('--data', type=Path, default=ROOT / 'datasets/Sensor_logger.zip')
     parser.add_argument('--all', action='store_true', help='Check every held-out CSV through local Flask')
     args = parser.parse_args()
-    saved = np.load(ROOT / 'models/test_predictions.npz')
+    saved = np.load(ROOT / 'models/hybrid_predictions.npz')
     case = FunctionalTests()
     case.setUp()
     assert case.login().status_code == 200

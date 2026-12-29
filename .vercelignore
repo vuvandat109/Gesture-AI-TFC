@@ -5,7 +5,10 @@ tests/
 docs/
 scripts/
 third_party/
-models/*.pt
+models/tfc_pretrained.pt
+models/tfc_finetuned.pt
+models/hybrid_predictions.npz
+build_hybrid.py
 models/test_predictions.npz
 models/evaluation_split.csv
 models/training_history.json

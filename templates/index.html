@@ -62,6 +62,7 @@
           <h1 id="prediction">Chưa có</h1>
           <div class="confidence-label">Confidence</div>
           <div class="confidence" id="confidence">--%</div>
+          <small id="retryHint"></small>
         </div>
         <div class="gesture-art" id="gestureArt"><img id="gestureImage" src="{{ url_for('static', filename='gestures/none.svg') }}" alt="Chưa có cử chỉ được dự đoán" width="96" height="96"></div>
       </div>
@@ -80,6 +81,6 @@
     </div>
   </div>
   <script>window.__INITIAL_USER__ = {{ username|tojson }};</script>
-  <script src="{{ url_for('static', filename='app.js', v='confidence2') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='hybrid1') }}"></script>
 </body>
 </html>
