@@ -88,7 +88,7 @@ The [hybrid report](models/hybrid_report.json) compares model versions on the sa
 | Negative log likelihood | 1.173 | 1.038 | 0.919 | 0.894 |
 | Brier score | 0.578 | 0.514 | 0.453 | 0.440 |
 
-All 1,040 windows count toward accuracy. Exceeding 70% requires 729 correct. Compared with the previous release, 36 errors were corrected and 31 new errors appeared. A paired bootstrap over the 200 known ancestor groups (10,000 resamples, seed 42) gives a 95% interval of −1.06 to +2.03 percentage points for the change. This small gain may reflect sampling variation. Below 70% confidence, the app suggests another recording. Of 480 windows at or above that threshold, 458 were correct. The same test set has been used across releases. Confidence increased and calibration error rose slightly. Evaluate on new recording sessions before relying on the probabilities.
+All 1,040 windows count toward accuracy. Exceeding 70% requires 729 correct. Compared with the previous release, 36 errors were corrected and 31 new errors appeared. A paired bootstrap over the 200 known ancestor groups (10,000 resamples, seed 42) gives a 95% interval of −1.06 to +2.03 percentage points for the change. This small gain may reflect sampling variation. Below 70% confidence, the API sets recommend_retry without displaying a prompt. Of 480 windows at or above that threshold, 458 were correct. The same test set has been used across releases. Confidence increased and calibration error rose slightly. Evaluate on new recording sessions before relying on the probabilities.
 
 ### Reproducing the fusion
 
