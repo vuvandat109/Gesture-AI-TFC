@@ -39,19 +39,27 @@ $('authForm').onsubmit=async e=>{
   }
 };
 $('logoutMenu').onclick=async()=>{try{await api('/api/logout',{});setUser(null);$('accountMenu').classList.add('hidden');setMessage('Đã đăng xuất.',false)}catch(err){setMessage(err.message,true)}};
-function useFile(file){if(!file)return;if(!/\.(csv|txt|zip)$/i.test(file.name)){setMessage('Chỉ hỗ trợ CSV, TXT hoặc ZIP Sensor Logger.',true);return}if(file.size>5*1024*1024){setMessage('File vượt quá 5 MB.',true);return}selectedFile=file;$('fileLabel').textContent=file.name;$('fileHint').textContent=(file.size/1024).toFixed(1)+' KB';$('uploadedName').textContent='';setMessage('',false);progress(0,'Sẵn sàng','Chọn “Chạy dự đoán” để xử lý file.')}
+function useFile(file){if(!file)return;if(!/\.(csv|txt|zip)$/i.test(file.name)){setMessage('Chỉ hỗ trợ CSV, TXT hoặc ZIP Sensor Logger.',true);return}if(file.size>5*1024*1024){setMessage('File vượt quá 5 MB.',true);return}selectedFile=file;resetResult();$('fileLabel').textContent=file.name;$('fileHint').textContent=(file.size/1024).toFixed(1)+' KB';$('uploadedName').textContent='';setMessage('',false);progress(0,'Sẵn sàng','Chọn “Chạy dự đoán” để xử lý file.')}
 $('chooseBtn').onclick=()=>$('fileInput').click();$('dropzone').onclick=()=>$('fileInput').click();$('dropzone').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileInput').click()}};$('fileInput').onchange=e=>useFile(e.target.files[0]);for(let evt of ['dragenter','dragover'])$('dropzone').addEventListener(evt,e=>{e.preventDefault();$('dropzone').classList.add('drag')});for(let evt of ['dragleave','drop'])$('dropzone').addEventListener(evt,e=>{e.preventDefault();$('dropzone').classList.remove('drag')});$('dropzone').addEventListener('drop',e=>useFile(e.dataTransfer.files[0]));
 function setMessage(s,error){$('message').textContent=s;$('message').style.color=error?'#b54747':'#348968'}
 function progress(amount,status,description,type=''){ $('progressBar').style.width=amount+'%';$('progressValue').textContent=amount+'%';$('stateText').textContent=status;$('stateDetail').lastElementChild.textContent=description;$('stateBanner').classList.remove('processing','error');if(type)$('stateBanner').classList.add(type)}
 const GESTURE_ICONS = new Set(['right','left','up','down','circle']);
+function percent(value) {
+  return Number.isFinite(value) ? value.toFixed(2).replace('.', ',') + '%' : '--%';
+}
+function resetResult() {
+  $('prediction').textContent = 'Chưa có';
+  $('confidence').textContent = '--%';
+  $('gestureImage').src = '/static/gestures/none.svg';
+  $('gestureImage').alt = 'Chưa có cử chỉ được dự đoán';
+  const note = document.createElement('p');
+  note.className = 'result-placeholder';
+  note.textContent = 'Nhấn Chạy dự đoán để xem kết quả.';
+  $('probabilities').replaceChildren(note);
+}
 function renderResult(result){
   $('prediction').textContent = result.prediction;
-  const available = Number.isFinite(result.accuracy) && result.test_samples > 0;
-  $('accuracy').textContent = available
-    ? result.accuracy.toFixed(2).replace('.', ',') + '%' : '—';
-  $('testCount').textContent = available
-    ? `Đúng ${result.test_correct}/${result.test_samples.toLocaleString('vi-VN')} mẫu kiểm thử`
-    : 'Chưa có số liệu kiểm thử';
+  $('confidence').textContent = percent(result.confidence);
   const key = GESTURE_ICONS.has(result.gesture_key) ? result.gesture_key : 'none';
   const icon = $('gestureImage');
   icon.src = '/static/gestures/' + key + '.svg';
@@ -66,8 +74,8 @@ function renderResult(result){
     let track=document.createElement('div');track.className='prob-track';
     let fill=document.createElement('div');fill.className='prob-fill';
     fill.style.width=Math.max(0,Math.min(100,p.probability))+'%';track.appendChild(fill);
-    let value=document.createElement('span');value.className='prob-value';value.textContent=p.probability.toFixed(1).replace('.', ',')+'%';
+    let value=document.createElement('span');value.className='prob-value';value.textContent=percent(p.probability);
     row.append(name,track,value);$('probabilities').append(row);
   });
 }
-$('predictBtn').onclick=async()=>{if(!username){authOpen('login');return}if(!selectedFile){setMessage('Vui lòng chọn file CSV/TXT trước.',true);return}let data=new FormData();data.append('file',selectedFile);$('predictBtn').disabled=true;progress(35,'Đang xử lý','Đang trích xuất đặc trưng...','processing');setMessage('',false);try{let result=await api('/api/predict',data,true);renderResult(result);progress(100,'Đã hoàn tất',`Hoàn thành dự đoán. Đã có kết quả!`);setMessage('',false)}catch(err){progress(0,'Có lỗi',err.message,'error');setMessage(err.message,true)}finally{$('predictBtn').disabled=false}};
+$('predictBtn').onclick=async()=>{if(!username){authOpen('login');return}if(!selectedFile){setMessage('Vui lòng chọn file CSV/TXT trước.',true);return}const submittedFile=selectedFile;let data=new FormData();data.append('file',submittedFile);$('predictBtn').disabled=true;progress(35,'Đang xử lý','Đang trích xuất đặc trưng...','processing');setMessage('',false);try{let result=await api('/api/predict',data,true);if(selectedFile!==submittedFile)return;renderResult(result);progress(100,'Đã hoàn tất',`Hoàn thành dự đoán. Đã có kết quả!`);setMessage('',false)}catch(err){if(selectedFile!==submittedFile)return;progress(0,'Có lỗi',err.message,'error');setMessage(err.message,true)}finally{$('predictBtn').disabled=false}};

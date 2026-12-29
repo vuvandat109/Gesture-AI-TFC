@@ -75,8 +75,9 @@ class TrainedReleaseTests(unittest.TestCase):
             self.assertEqual(payload['test_samples'], total)
             self.assertEqual(payload['accuracy'], round(100 * correct / total, 2))
         html = case.client.get('/').get_data(as_text=True)
-        self.assertIn(f"{result['accuracy']:.2f}".replace('.', ',') + '%', html)
-        self.assertNotIn('id="confidence"', html)
+        self.assertIn('id="confidence"', html)
+        self.assertNotIn('id="accuracy"', html)
+        self.assertEqual(result['confidence'], max(p['probability'] for p in result['probabilities']))
 
     def test_accuracy_is_not_a_prediction_score(self):
         report = {'test_confusion_matrix': np.eye(5, dtype=int).tolist(),

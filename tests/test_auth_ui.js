@@ -12,12 +12,12 @@ assert.equal(vm.runInContext('mode',ctx),'login');assert.equal(vm.runInContext('
 el('authPassword').value='password123';await el('authForm').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('username',ctx),'demo');assert.equal(el('authOverlay').classList.contains('hidden'),true);assert.deepEqual(requested,['/api/register','/api/login']);console.log('PASS U01 register switches to login; U02 login closes dialog');
 })().catch(e=>{console.error(e);process.exit(1)});
 
-for (const confidence of [95, 40]) {
+for (const [confidence, display] of [[71.12, '71,12%'], [35.23, '35,23%'], [0, '0,00%']]) {
   ctx.renderResult({prediction:'Vuốt lên', gesture_key:'up', confidence,
                     probabilities:[], accuracy:52.31, test_samples:1040, test_correct:544});
-  assert.equal(el('accuracy').textContent, '52,31%');
-  assert.equal(el('testCount').textContent, 'Đúng 544/1.040 mẫu kiểm thử');
+  assert.equal(el('confidence').textContent, display);
 }
-ctx.renderResult({prediction:'Vuốt lên', probabilities:[], confidence:90, accuracy:null});
-assert.equal(el('accuracy').textContent, '—');
-console.log('PASS U03 held-out accuracy is independent of the selected file');
+ctx.useFile({name:'next.csv', size:512});
+assert.equal(el('confidence').textContent, '--%');
+assert.equal(el('prediction').textContent, 'Chưa có');
+console.log('PASS U03 confidence follows the prediction and resets on file change');
