@@ -59,7 +59,12 @@ class Hybrid(TunedTFCInference):
             values = torch.from_numpy(
                 np.asarray(x, dtype=np.float32).reshape(-1, 6, 178)
             )
-            return self.experts.predict(values, scores, self.policy)
+            prior = self.experts.predict(values, scores, self.policy)
+            if hasattr(self, "frequency"):
+                return self.frequency.combine(
+                    values, prior, self.policy["frequency_weights"]
+                )
+            return prior
         weights = torch.tensor(self.policy["weights"])[:, None, None]
         logits = (weights * scores).sum(0) / self.policy["temperature"]
         return logits.softmax(1).numpy()
@@ -89,4 +94,18 @@ def load_hybrid(bundle, folder=ROOT):
         model.experts = SensorExperts(
             torch.load(path, weights_only=True, map_location="cpu")
         )
+    if "frequency_sha256" in report:
+        from frequency_head import FrequencyHead
+
+        path = folder / "frequency.pt"
+        if (
+            not hasattr(model, "experts")
+            or hashlib.sha256(path.read_bytes()).hexdigest()
+            != report["frequency_sha256"]
+        ):
+            raise ValueError("Frequency head or dependencies do not match")
+        state = torch.load(path, weights_only=True, map_location="cpu")
+        if len(report["frequency_weights"]) != len(state["branches"]) + 2:
+            raise ValueError("Invalid frequency weights")
+        model.frequency = FrequencyHead(state)
     return model, {**bundle["info"], **report}

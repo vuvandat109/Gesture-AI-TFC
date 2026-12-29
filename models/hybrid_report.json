@@ -9,26 +9,26 @@
   "temporal_sha256": "91158cdaa4d0408cc2e715a179613c1045860f97e25b78b061c2692cd9ed5026",
   "model_name": "TF-C + CNN + spectral fusion",
   "validation": {
-    "accuracy": 0.6346153846153846,
-    "macro_f1": 0.6355166959648622,
-    "confidence": 0.6353339142323698,
-    "ece": 0.03267225265245578,
-    "nll": 0.8844122770611715,
-    "brier": 0.43825293676522864,
-    "high_count": 459,
-    "high_correct": 445
+    "accuracy": 0.6432692307692308,
+    "macro_f1": 0.6454772289550741,
+    "confidence": 0.6458102866037724,
+    "ece": 0.03542550584082748,
+    "nll": 0.8574926300630707,
+    "brier": 0.42302725750704895,
+    "high_count": 475,
+    "high_correct": 462
   },
   "trained_from": "TF-C + CNN: 3120 train and 20800 additional manifest-labeled windows",
-  "model_version": "a544b711536a3c361f927bab8f7a3b1b6da50ae9224af0b08059629334f1a75d",
+  "model_version": "2ed7813f1b6596cdd63d8d2bdd271a732b7cf34e216980cfd80963e3de4eca0c",
   "test": {
-    "accuracy": 0.6115384615384616,
-    "macro_f1": 0.6131031459766528,
-    "confidence": 0.6435089458515988,
-    "ece": 0.048798805125287475,
-    "nll": 0.9188532729800966,
-    "brier": 0.4529655898159994,
-    "high_count": 458,
-    "high_correct": 435
+    "accuracy": 0.6163461538461539,
+    "macro_f1": 0.618647980924529,
+    "confidence": 0.6555254541502179,
+    "ece": 0.050335937759097095,
+    "nll": 0.8938906514589429,
+    "brier": 0.4398404303270067,
+    "high_count": 480,
+    "high_correct": 458
   },
   "baseline_test": {
     "accuracy": 0.5230769230769231,
@@ -40,44 +40,44 @@
     "high_count": 289,
     "high_correct": 261
   },
-  "heldout_test_accuracy": 0.6115384615384616,
-  "heldout_test_macro_f1": 0.6131031459766528,
+  "heldout_test_accuracy": 0.6163461538461539,
+  "heldout_test_macro_f1": 0.618647980924529,
   "test_samples": 1040,
   "test_confusion_matrix": [
     [
-      137,
-      14,
+      133,
+      18,
       24,
-      26,
+      27,
+      6
+    ],
+    [
+      15,
+      119,
+      39,
+      25,
+      10
+    ],
+    [
+      19,
+      11,
+      142,
+      27,
+      9
+    ],
+    [
+      21,
+      22,
+      36,
+      122,
       7
     ],
     [
-      19,
-      121,
-      32,
-      23,
-      13
-    ],
-    [
-      22,
-      14,
-      132,
-      27,
-      13
-    ],
-    [
-      20,
-      19,
-      35,
-      123,
-      11
-    ],
-    [
-      23,
+      21,
       18,
       27,
       17,
-      123
+      125
     ]
   ],
   "coefficients": [
@@ -97,5 +97,24 @@
     -0.13665602590519496,
     0.3220305419727835
   ],
-  "experts_sha256": "b702ab11e11b969cec6c341531867e858467aa00785f230abee54b515c9911fe"
+  "experts_sha256": "b702ab11e11b969cec6c341531867e858467aa00785f230abee54b515c9911fe",
+  "frequency_calibration_cv": {
+    "accuracy": 0.6413461538461539,
+    "macro_f1": 0.6431312720166453,
+    "confidence": 0.6462936147878721,
+    "ece": 0.03839517049216385,
+    "nll": 0.8650529413398159,
+    "brier": 0.42602060552953874,
+    "high_count": 474,
+    "high_correct": 458
+  },
+  "frequency_sha256": "877777aa96c3c152389c07ba9a897054fef3307c21163cdccd05aedbb9b4ef6a",
+  "frequency_weights": [
+    0.5786810342748754,
+    0.1046904608692155,
+    0.12105827224386043,
+    0.11343008330158594,
+    0.15472701030139696,
+    0.16919293957925033
+  ]
 }

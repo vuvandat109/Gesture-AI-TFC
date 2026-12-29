@@ -165,7 +165,10 @@ def build(args):
     a = windows(v)
     original = components(base, model.networks, a)
     policy = calibrate(experts.scores(torch.from_numpy(a), original), y[v].numpy())
-    report = dict(model.policy)
+    # Rebuilding the first stage invalidates all downstream calibration.
+    if hasattr(model, "frequency"):
+        del model.frequency
+    report = {k: v for k, v in model.policy.items() if not k.startswith("frequency_")}
     report.update(
         policy, model_name="TF-C + CNN + spectral fusion", experts_sha256=digest(path)
     )

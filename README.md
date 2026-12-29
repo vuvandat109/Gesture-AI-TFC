@@ -9,7 +9,7 @@ Gesture AI TF-C is a Flask application that classifies motion recordings into fi
 
 The project builds on [Gesture-AI-Web](https://github.com/vuvandat109/Gesture-AI-Web). The previously used PCA classifier is retained as a comparison baseline, while the deployed inference bundle uses TF-C. **A trained inference bundle is included, so retraining is not required to start the application.**
 
-> **Research limitation:** The hybrid correctly classified **636 of 1,040** held-out windows (**61.15%**). The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
+> **Research limitation:** The hybrid correctly classified **641 of 1,040** held-out windows (**61.63%**). The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
 
 ## Contents
 
@@ -71,30 +71,32 @@ TF-C is based on self-supervised contrastive pre-training across time and freque
 | Input window | 178 time steps × 6 channels |
 | Channels | `acc_x`, `acc_y`, `acc_z`, `gyro_x`, `gyro_y`, `gyro_z` |
 | Classes | `up`, `down`, `left`, `right`, `circle` |
-| Inference bundle | `models/gesture_real_v1.joblib`, `models/temporal.pt`, `models/experts.pt`, `models/hybrid_report.json` |
+| Inference bundle | `models/gesture_real_v1.joblib`, `models/temporal.pt`, `models/experts.pt`, `models/frequency.pt`, `models/hybrid_report.json` |
 | Previous baseline | PCA model archived under `models/baseline_pca/` |
 
 ## Experimental results
 
-The [hybrid report](models/hybrid_report.json) compares both models on the same grouped test split. The training protocols differ. The CNNs use 3,120 training windows plus **20,800 extra supervised labels** from the pretraining provenance manifest. TF-C pretraining itself remains self-supervised. Neither model uses metadata as inference features.
+The [hybrid report](models/hybrid_report.json) compares model versions on the same grouped test split. The training protocols differ. The CNNs use 3,120 training windows plus **20,800 extra supervised labels** from the pretraining provenance manifest. TF-C pretraining itself remains self-supervised. No model uses metadata as inference features.
 
-| Metric | TF-C | Previous hybrid | Current fusion |
-| --- | ---: | ---: | ---: |
-| Correct / 1,040 | 544 | 601 | 636 |
-| Accuracy | 52.31% | 57.79% | 61.15% |
-| Macro F1 | 52.94% | 58.28% | 61.31% |
-| Mean top probability | 54.54% | 59.38% | 64.35% |
-| Top-label calibration error (10 equal bins) | 6.66% | 4.07% | 4.88% |
-| Negative log likelihood | 1.173 | 1.038 | 0.919 |
-| Brier score | 0.578 | 0.514 | 0.453 |
+| Metric | TF-C | Previous hybrid | First fusion | Current fusion |
+| --- | ---: | ---: | ---: | ---: |
+| Correct / 1,040 | 544 | 601 | 636 | 641 |
+| Accuracy | 52.31% | 57.79% | 61.15% | 61.63% |
+| Macro F1 | 52.94% | 58.28% | 61.31% | 61.86% |
+| Mean top probability | 54.54% | 59.38% | 64.35% | 65.55% |
+| Top-label calibration error (10 equal bins) | 6.66% | 4.07% | 4.88% | 5.03% |
+| Negative log likelihood | 1.173 | 1.038 | 0.919 | 0.894 |
+| Brier score | 0.578 | 0.514 | 0.453 | 0.440 |
 
-All 1,040 windows count toward accuracy. The target of 70% requires 728 correct. Below 70% confidence, the app suggests another recording. Of 458 windows at or above that threshold, 435 were correct. The same test set has been used across releases. Confidence increased and calibration error rose slightly. Evaluate on new recording sessions before relying on the probabilities.
+All 1,040 windows count toward accuracy. Exceeding 70% requires 729 correct. Compared with the previous release, 36 errors were corrected and 31 new errors appeared. A paired bootstrap over the 200 known ancestor groups (10,000 resamples, seed 42) gives a 95% interval of −1.06 to +2.03 percentage points for the change. This small gain may reflect sampling variation. Below 70% confidence, the app suggests another recording. Of 480 windows at or above that threshold, 458 were correct. The same test set has been used across releases. Confidence increased and calibration error rose slightly. Evaluate on new recording sessions before relying on the probabilities.
 
 ### Reproducing the fusion
 
 The first two scores come from TF-C and the average of the original temporal CNNs. Four CNNs normalize by RMS first differences and optionally remove linear drift or a moving average. A class-conditional model compares discrete cosine coefficients 1–59 against low-rank signal subspaces, using coefficients 80–177 to estimate noise. A residual CNN supplies the final score. All branches consume one six-channel window at a time. The eight nonnegative coefficients and five class biases in the report were fitted by regularized cross-entropy on validation. The old weights and temperature are retained for historical reference only.
 
-Keep the bundled base TF-C and temporal.pt. With the original Kaggle data.zip, run `python train_experts.py data.zip candidate` for validation. Add `--evaluate` for a final run that saves the test predictions and report alongside experts.pt. Replace those three files together under models/ in a separate checkout. Verify with `python scripts/verify_tfc_release.py` and `python scripts/verify_dataset_inference.py --data data.zip --all`. Training used PyTorch 2.16.0+cpu. Numerical results may vary by runtime. The earlier `build_hybrid.py` reproduces the two-CNN baseline only.
+The final stage combines this first prediction with four multilayer perceptrons and a five-component Gaussian mixture per class. Features come from noise-normalized discrete cosine coefficients, excluding the constant component. Two networks and the mixture use PCA fitted on training data. The final weights minimize regularized validation log loss. Grouped cross-validation of those final weights alone reached 64.13%. Earlier model selection also used validation, so this is a calibration diagnostic.
+
+Keep the bundled base TF-C, temporal.pt and experts.pt. With the original Kaggle data.zip, run `python train_frequency.py data.zip candidate` for validation. Add `--evaluate` for a final run that saves predictions and the report alongside frequency.pt. Replace those three files together under models/ in a separate checkout. To rebuild the earlier fusion first, run `python train_experts.py data.zip intermediate --evaluate`, install its experts.pt, report and predictions, then rebuild the frequency stage. Verify with `python scripts/verify_tfc_release.py` and `python scripts/verify_dataset_inference.py --data data.zip --all`. Training used PyTorch 2.16.0+cpu. Numerical results may vary by runtime. The earlier `build_hybrid.py` reproduces the two-CNN baseline only.
 
 ### Base TF-C results
 

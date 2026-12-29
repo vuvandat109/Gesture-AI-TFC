@@ -80,6 +80,10 @@ class TrainedReleaseTests(unittest.TestCase):
             columns.append(residual(residual_input(x,0))[0])
             direct = (torch.stack(columns,1).double() @ torch.tensor(policy['coefficients'],dtype=torch.double)
                       + torch.tensor(policy['bias'],dtype=torch.double)).softmax(0).numpy()
+            from frequency_head import FrequencyHead
+            freq = FrequencyHead(torch.load(ROOT / "models/frequency.pt", weights_only=True, map_location="cpu"))
+            features = torch.cat([torch.from_numpy(direct).clamp_min(1e-30).log()[:,None], freq.scores(x)[0]], 1)
+            direct = (features @ torch.tensor(policy["frequency_weights"], dtype=torch.double)).softmax(0).numpy()
         case = application_tests.FunctionalTests()
         case.setUp()
         self.assertEqual(case.login().status_code, 200)
@@ -132,6 +136,17 @@ class TrainedReleaseTests(unittest.TestCase):
         self.assertTrue(np.isfinite(batch).all())
         np.testing.assert_allclose(batch, single, atol=2e-5)
         np.testing.assert_allclose(batch.sum(1), 1, atol=1e-6)
+
+    def test_cosine_coefficients_exclude_sensor_bias(self):
+        from scipy.fft import dct
+        from frequency_head import coefficients
+        x = np.random.default_rng(8).normal(size=(4, 6, 178))
+        expected = dct(x, axis=2, norm="ortho").transpose(0, 2, 1)
+        scale = expected[:,80:].std(axis=(1,2)).clip(.01)
+        expected = (expected[:,1:48] / scale[:,None,None]).reshape(4,-1)
+        for delta in [0., 2.5]:
+            actual = coefficients(torch.tensor(x+delta), torch.ones(6))
+            np.testing.assert_allclose(actual.numpy(), expected, atol=2e-6)
 
     def test_hybrid_predictions(self):
         saved = np.load(ROOT / 'models/hybrid_predictions.npz')

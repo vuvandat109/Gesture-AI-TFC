@@ -38,7 +38,7 @@
     "id": "AC06",
     "condition": "Traceability",
     "expected": "Version identifier in inference response",
-    "actual": "model_version=a544b711536a3c361f927bab8f7a3b1b6da50ae9224af0b08059629334f1a75d",
+    "actual": "model_version=2ed7813f1b6596cdd63d8d2bdd271a732b7cf34e216980cfd80963e3de4eca0c",
     "status": "PASS"
   }
 ]
