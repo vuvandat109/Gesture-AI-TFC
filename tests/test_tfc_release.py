@@ -60,12 +60,26 @@ class TrainedReleaseTests(unittest.TestCase):
         a = torch.from_numpy(window.reshape(1, 6, 178))
         a = torch.nn.functional.avg_pool1d(a - a.mean(2, keepdim=True), 6, 4, 2)
         with torch.no_grad():
-            combined = torch.from_numpy(direct).clamp_min(1e-12).log() * policy['weights'][0]
+            base_log = torch.from_numpy(direct).clamp_min(1e-12).log()
+            temporal = []
             for weight, state in zip(policy['weights'][1:], states, strict=True):
                 cnn = temporal_net().eval()
                 cnn.load_state_dict(state)
-                combined += weight * cnn(torch.cat([a.roll(i, -1) for i in range(-3,4)])).mean(0)
-            direct = (combined / policy['temperature']).softmax(0).numpy()
+                temporal.append(cnn(torch.cat([a.roll(i, -1) for i in range(-3,4)])).mean(0))
+            from spectral import noise_input, noise_net, residual_input, residual_net, likelihood, spectral_input
+            extra = torch.load(ROOT / 'models/experts.pt', weights_only=True, map_location='cpu')
+            x = torch.from_numpy(window.reshape(1,6,178))
+            columns = [base_log, torch.stack(temporal).mean(0)]
+            for k, state in enumerate(extra['cnns']):
+                model = noise_net().eval()
+                model.load_state_dict(state)
+                columns.append(model(noise_input(x,k))[0])
+            columns.append(likelihood(spectral_input(x,extra['ratio']),extra['classes'])[0])
+            residual = residual_net().eval()
+            residual.load_state_dict(extra['residual'])
+            columns.append(residual(residual_input(x,0))[0])
+            direct = (torch.stack(columns,1).double() @ torch.tensor(policy['coefficients'],dtype=torch.double)
+                      + torch.tensor(policy['bias'],dtype=torch.double)).softmax(0).numpy()
         case = application_tests.FunctionalTests()
         case.setUp()
         self.assertEqual(case.login().status_code, 200)
@@ -108,6 +122,16 @@ class TrainedReleaseTests(unittest.TestCase):
         self.assertEqual(probs.shape, (1040, 5))
         np.testing.assert_allclose(probs.sum(1), 1, atol=1e-6)
         self.assertAlmostEqual(float((probs.argmax(1) == labels).mean()), report['heldout_test_accuracy'])
+
+    def test_noise_branches_are_batch_independent(self):
+        rng = np.random.default_rng(21)
+        x = rng.normal(size=(3,6,178)).astype('float32')
+        x[1] = 0
+        batch = web.MODEL.predict_proba(x)
+        single = np.vstack([web.MODEL.predict_proba(a) for a in x])
+        self.assertTrue(np.isfinite(batch).all())
+        np.testing.assert_allclose(batch, single, atol=2e-5)
+        np.testing.assert_allclose(batch.sum(1), 1, atol=1e-6)
 
     def test_hybrid_predictions(self):
         saved = np.load(ROOT / 'models/hybrid_predictions.npz')
