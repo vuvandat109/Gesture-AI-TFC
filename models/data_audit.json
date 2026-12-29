@@ -1,6 +1,6 @@
 {
-  "source_filename": "Sensor logger.zip",
-  "data_sha256": "451c770fedf11b305a8d03ab5cb79140671d23686bcce6242443f0540918e643",
+  "source_filename": "data.zip",
+  "data_sha256": "f306a028733dcf3685607d4415a41d2228875b325d601a0c742d80bd90417b61",
   "pretraining_samples": 20800,
   "labeled_samples": 5200,
   "train_samples": 3120,
@@ -16,5 +16,5 @@
   "known_ancestor_groups_disjoint": true,
   "source_limitation": "Augmented/synthetic-derived windows. Original recording/session IDs absent; unknown shared source ancestry cannot be ruled out. Not an independent-person/session evaluation.",
   "kaggle_url": "https://www.kaggle.com/datasets/vuvandat000099/sensor-logger-dataset",
-  "source_selection": "Original user-provided Sensor logger.zip, retained unchanged."
+  "source_selection": "Kaggle Sensor Logger export. Same sample IDs, ancestors and partitions as the original release."
 }

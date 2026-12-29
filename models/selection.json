@@ -1,0 +1,168 @@
+{
+  "selected": {
+    "folder": "edges",
+    "baseline": "edges",
+    "width": 9,
+    "epoch": 31,
+    "offsets": [
+      0,
+      -5,
+      5,
+      -10,
+      10
+    ],
+    "temperature": 0.95,
+    "accuracy": 0.5413461538461538,
+    "macro_f1": 0.544539145755597
+  },
+  "validation": [
+    {
+      "folder": "centered",
+      "baseline": "mean",
+      "width": 9,
+      "epoch": 35,
+      "offsets": [
+        0
+      ],
+      "temperature": 1.0,
+      "accuracy": 0.5269230769230769,
+      "macro_f1": 0.529686941036368
+    },
+    {
+      "folder": "centered",
+      "baseline": "mean",
+      "width": 9,
+      "epoch": 35,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10
+      ],
+      "temperature": 0.95,
+      "accuracy": 0.5317307692307692,
+      "macro_f1": 0.5347849122876193
+    },
+    {
+      "folder": "centered",
+      "baseline": "mean",
+      "width": 9,
+      "epoch": 35,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10,
+        -15,
+        15,
+        -20,
+        20
+      ],
+      "temperature": 0.85,
+      "accuracy": 0.5326923076923077,
+      "macro_f1": 0.5363515015304409
+    },
+    {
+      "folder": "centered",
+      "baseline": "mean",
+      "width": 9,
+      "epoch": 35,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10,
+        -15,
+        15,
+        -20,
+        20,
+        -25,
+        25,
+        -30,
+        30,
+        -35,
+        35
+      ],
+      "temperature": 0.75,
+      "accuracy": 0.5076923076923077,
+      "macro_f1": 0.5099485971541562
+    },
+    {
+      "folder": "edges",
+      "baseline": "edges",
+      "width": 9,
+      "epoch": 31,
+      "offsets": [
+        0
+      ],
+      "temperature": 1.05,
+      "accuracy": 0.5413461538461538,
+      "macro_f1": 0.5434104910928708
+    },
+    {
+      "folder": "edges",
+      "baseline": "edges",
+      "width": 9,
+      "epoch": 31,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10
+      ],
+      "temperature": 0.95,
+      "accuracy": 0.5413461538461538,
+      "macro_f1": 0.544539145755597
+    },
+    {
+      "folder": "edges",
+      "baseline": "edges",
+      "width": 9,
+      "epoch": 31,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10,
+        -15,
+        15,
+        -20,
+        20
+      ],
+      "temperature": 0.85,
+      "accuracy": 0.5298076923076923,
+      "macro_f1": 0.533394539441293
+    },
+    {
+      "folder": "edges",
+      "baseline": "edges",
+      "width": 9,
+      "epoch": 31,
+      "offsets": [
+        0,
+        -5,
+        5,
+        -10,
+        10,
+        -15,
+        15,
+        -20,
+        20,
+        -25,
+        25,
+        -30,
+        30,
+        -35,
+        35
+      ],
+      "temperature": 0.75,
+      "accuracy": 0.5028846153846154,
+      "macro_f1": 0.5083002962767056
+    }
+  ]
+}

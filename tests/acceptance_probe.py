@@ -17,5 +17,5 @@ with patch.object(web.MODEL,'predict_proba') as m:
  r=case.upload(b'not CSV','invalid.exe');record('AC04','Unsupported input file','HTTP 400 and model not called',f'HTTP {r.status_code}; model_called={m.called}',r.status_code==400 and not m.called)
 routes={str(r) for r in web.app.url_map.iter_rules()}
 record('AC05','Review and save prediction','User confirms/corrects prediction before persistent save','No prediction review/save feature in current UI/routes (out of original gesture-demo scope)',False)
-r=case.upload();record('AC06','Traceability','Version identifier in inference response','model_name exists; immutable model_version absent','model_version' in r.json)
+r=case.upload();record('AC06','Traceability','Version identifier in inference response',f"model_version={r.json.get('model_version')}",bool(r.json.get('model_version')))
 path=Path(__file__).resolve().parents[1]/'docs/testing/acceptance_results.json';path.write_text(json.dumps(rows,indent=2));print(json.dumps(rows,indent=2))

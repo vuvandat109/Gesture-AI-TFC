@@ -38,7 +38,7 @@
     "id": "AC06",
     "condition": "Traceability",
     "expected": "Version identifier in inference response",
-    "actual": "model_name exists; immutable model_version absent",
-    "status": "FAIL"
+    "actual": "model_version=194d10fc40ab324b8f0cb5f646bb6630a2d4c0a9eebf36231d6b3d2e5c953cac",
+    "status": "PASS"
   }
 ]

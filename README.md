@@ -9,7 +9,7 @@ Gesture AI TF-C is a Flask application that classifies motion recordings into fi
 
 The project builds on [Gesture-AI-Web](https://github.com/vuvandat109/Gesture-AI-Web). The previously used PCA classifier is retained as a comparison baseline, while the deployed inference bundle uses TF-C. **A trained inference bundle is included, so retraining is not required to start the application.**
 
-> **Research limitation:** The recorded TF-C test accuracy is **39.62%**, below the previous PCA baseline of **49.23%**. The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
+> **Research limitation:** The tuned TF-C model correctly classified **544 of 1,040** held-out windows (**52.31%**). The evaluation data includes augmented or synthetic-derived windows, and original recording/session identifiers are incomplete. These results are **not** evidence of generalization to independent users or devices.
 
 ## Contents
 
@@ -85,12 +85,14 @@ The following figures come from the checked-in [training report](models/training
 | Labeled fine-tuning windows | 5,200 |
 | Training / validation / test | 3,120 / 1,040 / 1,040 |
 | Pre-training / fine-tuning epochs | 40 / 40 |
-| Selected fine-tuning epoch | 34 |
-| Held-out test accuracy | **39.62%** |
-| Held-out test macro-F1 | **39.75%** |
-| Previous PCA baseline accuracy | **49.23%** |
+| Selected fine-tuning epoch | 31 |
+| Validation accuracy with shift averaging | 54.13% |
+| Held-out test accuracy | **52.31%** |
+| Held-out test macro-F1 | **52.94%** |
+| Original TF-C on the same split | 39.62% |
+| Historical PCA accuracy (different split) | **49.23%** |
 
-The dataset contains augmented and synthetic-derived examples. Incomplete original participant/session metadata means some shared source ancestry cannot be excluded. See [Training and evaluation notes](docs/TFC_RETRAINING.md) and [release validation](docs/RELEASE_VALIDATION.json) for reproducibility details.
+The dataset contains augmented and synthetic-derived examples. Incomplete original participant/session metadata means some shared source ancestry cannot be excluded. See [Training and evaluation notes](docs/TFC_RETRAINING.md) and [validation selection](models/selection.json) for reproducibility details.
 
 ## Quick start
 
@@ -226,18 +228,22 @@ The image exposes port 5000 and defines a health check. The Dockerfile sets the 
 
 ## Training and evaluation
 
-The original training archive is not part of normal source checkout. Place it at `datasets/Sensor_logger.zip` before retraining:
+To repeat the tuning runs, download the [Sensor Logger dataset](https://www.kaggle.com/datasets/vuvandat000099/sensor-logger-dataset) as `data.zip`. Use an empty working directory for run outputs. From the repository root, the following commands reuse the bundled pre-trained TF-C weights and fixed partition. They write the candidate release to `staged/` and leave the packaged model unchanged.
 
 ```bash
-python train_tfc.py --data datasets/Sensor_logger.zip --pre-epochs 40 --fine-epochs 40 --threads 4
-python scripts/verify_tfc_release.py
+python tune_tfc.py --data data.zip --output centered --baseline mean --threads 4
+python tune_tfc.py --data data.zip --output edges --baseline edges --threads 3
+python select_tfc.py data.zip centered edges
+python export_tuned.py data.zip staged
 ```
+
+Copy the contents of the reviewed staging directory into `models/` to install a new release. Run `python scripts/verify_tfc_release.py` to validate the installed release. Run `python scripts/verify_dataset_inference.py --data data.zip --all` for an authenticated local Flask check of every held-out CSV, using only the six sensor columns. The original `train_tfc.py` trains both stages with the earlier per-window normalization. The tuned model uses per-window offset removal (edges), train-only channel scales, a nine-sample moving average and the mean logits across 5 shifts of the same window. Training results can vary between PyTorch versions and hardware.
 
 The training process uses self-supervised time/frequency contrastive pre-training followed by full-network supervised fine-tuning. The repository contains model weights, checkpoints, training history, and recorded metrics. Training can require substantial time and memory; **normal application use does not require retraining**.
 
 - [Training details](docs/TFC_RETRAINING.md)
 - [Training report](models/training_report.json)
-- [Model release validation](docs/RELEASE_VALIDATION.json)
+- [Historical release validation (original model)](docs/RELEASE_VALIDATION.json)
 - [Dataset listing](https://www.kaggle.com/datasets/vuvandat000099/sensor-logger-dataset)
 
 ## Testing

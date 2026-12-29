@@ -25,13 +25,33 @@ class TrainedReleaseTests(unittest.TestCase):
         self.assertIsInstance(bundle['model'], TFCInference)
         self.assertEqual(bundle['info']['feature_version'], 'tfc6_v1')
         raw = np.loadtxt(io.BytesIO(csv_data()), delimiter=',', skiprows=1)
-        window = prepare_window(raw).reshape(1, -1)
+        model = bundle['model']
+        window = getattr(model, 'prepare', prepare_window)(raw).reshape(1, -1)
         adapter_probs = bundle['model'].predict_proba(window)[0]
         checkpoint = torch.load(ROOT / 'models/tfc_finetuned.pt', weights_only=True, map_location='cpu')
         net = GestureTFC().eval()
         net.load_state_dict(checkpoint['model_state_dict'])
         with torch.inference_mode():
-            direct = net(torch.from_numpy(window.reshape(1, 6, 178))).softmax(1).numpy()[0]
+            signal = torch.from_numpy(window.reshape(1, 6, 178))
+            if 'preprocessing' in checkpoint:
+                config = checkpoint['preprocessing']
+                values = raw.astype('float32')
+                centers = {
+                    'global': np.array(config['center'], dtype='float32'),
+                    'mean': values.mean(axis=0, dtype=np.float64),
+                    'median': np.median(values, axis=0),
+                    'edges': np.vstack([values[:12], values[-12:]]).mean(axis=0, dtype=np.float64),
+                }
+                normalized = ((values - centers[config['baseline']]) / np.array(config['scale'], dtype='float32')).astype('float32')
+                np.testing.assert_allclose(window.reshape(6, 178), normalized.clip(-12, 12).T)
+                width = config['width']
+                padded = torch.nn.functional.pad(signal, (width // 2, width // 2), mode='reflect')
+                signal = torch.nn.functional.avg_pool1d(padded, width, stride=1)
+                views = torch.cat([signal.roll(k, -1) for k in config['offsets']])
+                logits = net(views).mean(0) / config['temperature']
+                direct = logits.softmax(0).numpy()
+            else:
+                direct = net(signal).softmax(1).numpy()[0]
         np.testing.assert_allclose(adapter_probs, direct, atol=1e-7)
         case = application_tests.FunctionalTests()
         case.setUp()
@@ -44,6 +64,9 @@ class TrainedReleaseTests(unittest.TestCase):
             self.assertAlmostEqual(item['probability'], round(float(direct[CLASSES.index(item['key'])]) * 100, 2))
         self.assertTrue(result['gyro_used_by_model'])
         self.assertIn('TF-C', result['model_name'])
+        health = case.client.get('/api/health').get_json()
+        self.assertEqual(health['model_version'], bundle['info']['finetuned_sha256'])
+        self.assertEqual(result['model_version'], health['model_version'])
 
     def test_report_matches_saved_test_predictions(self):
         report = json.loads((ROOT / 'models/training_report.json').read_text())

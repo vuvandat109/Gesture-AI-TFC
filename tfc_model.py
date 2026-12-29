@@ -8,7 +8,7 @@ from torch.nn import functional as F
 
 CLASSES = ['up', 'down', 'left', 'right', 'circle']
 
-def prepare_window(raw):
+def reshape_window(raw):
     x = np.asarray(raw, dtype=np.float32)
     if x.ndim != 2 or x.shape[1] != 6 or not np.isfinite(x).all() or len(x)<20:
         raise ValueError('Expected finite N x 6 sensor data, N >= 20')
@@ -19,6 +19,11 @@ def prepare_window(raw):
     if len(x)!=178:
         src=np.linspace(0,1,len(x)); dst=np.linspace(0,1,178)
         x=np.stack([np.interp(dst,src,x[:,k]) for k in range(6)],axis=1).astype('float32')
+    return x.copy()
+
+
+def prepare_window(raw):
+    x = reshape_window(raw)
     # Per-window statistics only: no train/test fitting or labels.
     x=(x-x.mean(axis=0,keepdims=True))/np.maximum(x.std(axis=0,keepdims=True),1e-6)
     return x.T.copy()
@@ -106,3 +111,50 @@ class TFCInference:
     def predict_proba(self,x):
         x=np.asarray(x,dtype='float32').reshape(-1,6,178)
         with torch.inference_mode():return self._load()(torch.from_numpy(x)).softmax(1).numpy()
+
+def prepare_sensor_window(raw, center, scale, baseline="global"):
+    """Preserve motion direction and relative amplitudes using train-only statistics."""
+    values = reshape_window(raw)
+    if baseline == "mean":
+        center = values.mean(0, dtype=np.float64)
+    elif baseline == "median":
+        center = np.median(values, axis=0)
+    elif baseline == "edges":
+        center = np.concatenate((values[:12], values[-12:])).mean(0, dtype=np.float64)
+    elif baseline != "global":
+        raise ValueError("Unknown sensor baseline")
+    x = (values - center) / scale
+    return np.clip(x, -12, 12).T.copy().astype(np.float32)
+
+
+def smooth(x, width):
+    if width == 1:
+        return x
+    radius = width // 2
+    return F.avg_pool1d(F.pad(x, (radius, radius), mode="reflect"), width, stride=1)
+
+
+class TunedTFCInference(TFCInference):
+    """One TF-C network, averaged logits across time shifts, calibrated on validation."""
+    def __init__(self, state, offsets, temperature, stats, width, baseline="global"):
+        super().__init__(state)
+        self.offsets = tuple(offsets)
+        self.temperature = float(temperature)
+        self.stats = stats
+        self.width = width
+        self.baseline = baseline
+
+    def prepare(self, values):
+        return prepare_sensor_window(values, self.stats['center'], self.stats['scale'], getattr(self, 'baseline', 'global'))
+
+    @torch.inference_mode()
+    def predict_proba(self, x):
+        x = torch.from_numpy(np.asarray(x, dtype=np.float32).reshape(-1, 6, 178))
+        net = self._load()
+        x = smooth(x, self.width)
+        outputs = []
+        for batch in x.split(32):
+            views = torch.cat([batch.roll(k, -1) for k in self.offsets])
+            logits = net(views).reshape(len(self.offsets), len(batch), len(CLASSES))
+            outputs.append((logits.mean(0) / self.temperature).softmax(1))
+        return torch.cat(outputs).numpy()

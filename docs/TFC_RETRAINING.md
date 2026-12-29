@@ -1,6 +1,28 @@
 # TF-C trên Sensor Logger 6 kênh
 
-Huấn luyện lại từ đầu ngày 31/10/2026 bằng bản ZIP gốc của người dùng. Kết quả của lần chạy này nằm trong `models/training_report.json`; không sử dụng số liệu của lần chạy trước.
+## Bản TF-C đang sử dụng
+
+Mạng giữ nguyên hai nhánh thời gian và tần số. Quá trình tinh chỉnh bắt đầu từ `tfc_pretrained.pt` sau 40 epoch tiền huấn luyện. Cả hai nhánh, hai projector và đầu phân loại đều được cập nhật. Mô hình nhận sáu kênh cảm biến, không sử dụng tên tệp hoặc nhãn để dự đoán.
+
+Dữ liệu tinh chỉnh lấy từ [Sensor Logger trên Kaggle](https://www.kaggle.com/datasets/vuvandat000099/sensor-logger-dataset). Tệp ZIP có mã SHA-256 khác bản gốc. Tất cả mã mẫu, nhóm tổ tiên và tập con khớp với `models/evaluation_split.csv`. Sau khi đảo phép chuẩn hóa có sẵn của kho dữ liệu, chương trình chỉ dùng 3.120 cửa sổ huấn luyện để tính độ lệch chuẩn từng kênh. Để loại bỏ sai lệch cố định của cảm biến, hệ thống trừ mức nền riêng của từng kênh trước khi chia cho độ lệch chuẩn này.
+
+Mỗi cấu hình được tinh chỉnh 40 epoch bằng AdamW, tốc độ học giảm theo lịch cosine từ 0,0006 xuống 0,00003, batch 128, hệ số làm trơn nhãn 0,08. Cả hai dùng nhiễu nhẹ và dịch vòng theo thời gian. Cấu hình thứ nhất lấy mức nền bằng trung bình toàn cửa sổ. Cấu hình thứ hai lấy trung bình 12 điểm đầu và 12 điểm cuối. Cách chuẩn hóa chỉ dùng mức nền cố định của tập huấn luyện đã bị loại vì dự đoán thay đổi khi cộng độ lệch cảm biến trong ca D10. Trong từng lần chạy, chọn epoch theo accuracy trên validation, dùng macro-F1 khi bằng điểm. Sau đó so sánh 1, 5, 9 và 15 độ dịch trên cùng 1.040 mẫu validation. Chi tiết nằm trong [selection.json](../models/selection.json).
+
+Cấu hình được chọn ở epoch 31 (mức nền `edges`) dùng trung bình trượt 9 điểm, rồi lấy trung bình đầu ra trước softmax của cùng một mạng tại 5 độ dịch từ −10 đến +10 bước, cách nhau 5 bước. Nhiệt độ 0,95 được chọn theo cross-entropy trên validation. Tham số này thay đổi xác suất hiển thị và giữ nguyên thứ tự các lớp.
+
+| Phiên bản TF-C | Số mẫu đúng trên tập kiểm thử | Accuracy |
+|---|---:|---:|
+| Bản gốc | 412/1.040 | 39,62% |
+| Lần tinh chỉnh cục bộ trước | 504/1.040 | 48,46% |
+| Bản hiện tại | 544/1.040 | 52,31% |
+
+Bản hiện tại đạt 54,13% accuracy trên validation và 52,94% macro-F1 trên test. Có 56/208 mẫu vuốt trái bị nhận nhầm thành vuốt xuống. Các lần thử dùng lại cùng tập kiểm thử để báo cáo kết quả. Cần thu thêm dữ liệu tách theo người và phiên ghi để đánh giá khả năng nhận diện cử chỉ của người mới.
+
+Xem [lệnh tái lập](../README.md#training-and-evaluation). Lần tinh chỉnh này chạy với PyTorch 2.16.0+cpu. Cấu hình triển khai giữ nguyên phiên bản trong `requirements.txt`.
+
+## Quy trình gốc trước khi tinh chỉnh
+
+Các thông số dưới đây mô tả lần huấn luyện gốc, gồm cả bước tạo trọng số tiền huấn luyện được dùng lại.
 
 ## Dữ liệu và phép chia
 
@@ -37,9 +59,9 @@ Pre-training dùng NT-Xent thời gian, NT-Xent tần số và time-frequency co
 | `evaluation_split.csv` | Sample ID, augmentation ancestor và phép chia |
 | `test_predictions.npz` | Xác suất và nhãn test để kiểm tra lại báo cáo |
 
-Để huấn luyện lại: `python train_tfc.py --data datasets/Sensor_logger.zip --pre-epochs 40 --fine-epochs 40 --threads 4`.
+Để chạy lại quy trình gốc trong bản sao riêng của dự án, dùng lệnh `python train_tfc.py --data datasets/Sensor_logger.zip --pre-epochs 40 --fine-epochs 40 --threads 4`.
 
-Để xác minh bản đã huấn luyện: `python scripts/verify_tfc_release.py`.
+Để xác minh bản đã huấn luyện, dùng lệnh `python scripts/verify_tfc_release.py`.
 
 ## Nguồn phương pháp
 

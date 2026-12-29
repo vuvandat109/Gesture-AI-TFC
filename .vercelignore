@@ -18,3 +18,8 @@ export_real_test_examples.py
 check_sensor_logger.py
 test_sensor_model.py
 update_sensor_logger_ui.py
+
+tune_tfc.py
+select_tfc.py
+export_tuned.py
+models/selection.json

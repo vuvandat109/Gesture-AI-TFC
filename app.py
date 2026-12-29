@@ -13,7 +13,7 @@ from account_store import AccountStore, DuplicateUsername
 import psycopg
 from sensor_input import read_accelerometer, MAX_UPLOAD_BYTES, ALLOWED_EXTENSIONS
 from sensor_model import read_motion, motion_features
-from tfc_model import prepare_window, TFCInference
+from tfc_model import prepare_window, TFCInference, TunedTFCInference
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -72,7 +72,13 @@ def index():
 
 @app.get('/api/health')
 def health():
-    return jsonify(status='ok', account_storage=accounts.backend, model_ready=MODEL is not None, model=INFO['model_name'], training_source=INFO['trained_from'], heldout_test_accuracy=INFO.get('heldout_test_accuracy'))
+    return jsonify(
+        status='ok', account_storage=accounts.backend, model_ready=MODEL is not None,
+        model=INFO['model_name'], training_source=INFO['trained_from'],
+        model_version=INFO.get('finetuned_sha256'),
+        heldout_test_accuracy=INFO.get('heldout_test_accuracy'),
+        heldout_test_macro_f1=INFO.get('heldout_test_macro_f1'),
+    )
 
 @app.post('/api/register')
 def register():
@@ -133,17 +139,21 @@ def predict():
         sensor6 = tfc or INFO.get('feature_version') == 'sensor6_v1'
         reader = read_motion if sensor6 else read_accelerometer
         extractor = prepare_window if tfc else (motion_features if sensor6 else features)
+        if isinstance(MODEL, TunedTFCInference):
+            extractor = MODEL.prepare
         labels = bundle.get('labels', KEY_TO_LABEL)
         values, data_source = reader(uploaded.read(), uploaded.filename)
         probabilities = MODEL.predict_proba(extractor(values).reshape(1,-1))[0]
-        predictions = sorted(({
+        ranked = sorted(zip(MODEL.classes_, probabilities), key=lambda pair: -pair[1])
+        predictions = [{
             'key': str(c), 'label': labels[str(c)],
             'probability': round(float(p)*100, 2)
-        } for c, p in zip(MODEL.classes_, probabilities)), key=lambda x: -x['probability'])
+        } for c, p in ranked]
         return jsonify(
             prediction=predictions[0]['label'], gesture_key=predictions[0]['key'],
             confidence=predictions[0]['probability'], probabilities=predictions,
             rows=len(values), model_name=INFO['model_name'], real_data=True,
+            model_version=INFO.get('finetuned_sha256'),
             input_format=data_source, gyro_used_by_model=sensor6,
             caveat=INFO.get('evaluation', 'Khác biệt thiết bị có thể ảnh hưởng dự đoán.')
         )
