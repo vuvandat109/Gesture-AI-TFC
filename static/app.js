@@ -48,6 +48,7 @@ function percent(value) {
   return Number.isFinite(value) ? value.toFixed(2).replace('.', ',') + '%' : '--%';
 }
 function resetResult() {
+  window.gestureReplay?.clear();
   $('prediction').textContent = 'Chưa có';
   $('confidence').textContent = '--%';
   $('gestureImage').src = '/static/gestures/none.svg';
@@ -58,6 +59,7 @@ function resetResult() {
   $('probabilities').replaceChildren(note);
 }
 function renderResult(result){
+  window.gestureReplay?.clear();
   $('prediction').textContent = result.prediction;
   $('confidence').textContent = percent(result.confidence);
   const key = GESTURE_ICONS.has(result.gesture_key) ? result.gesture_key : 'none';
@@ -77,5 +79,6 @@ function renderResult(result){
     let value=document.createElement('span');value.className='prob-value';value.textContent=percent(p.probability);
     row.append(name,track,value);$('probabilities').append(row);
   });
+  window.gestureReplay?.show(key, result.signal);
 }
-$('predictBtn').onclick=async()=>{if(!username){authOpen('login');return}if(!selectedFile){setMessage('Vui lòng chọn file CSV/TXT trước.',true);return}const submittedFile=selectedFile;let data=new FormData();data.append('file',submittedFile);$('predictBtn').disabled=true;progress(35,'Đang xử lý','Đang trích xuất đặc trưng...','processing');setMessage('',false);try{let result=await api('/api/predict',data,true);if(selectedFile!==submittedFile)return;renderResult(result);progress(100,'Đã hoàn tất',`Hoàn thành dự đoán. Đã có kết quả!`);setMessage('',false)}catch(err){if(selectedFile!==submittedFile)return;progress(0,'Có lỗi',err.message,'error');setMessage(err.message,true)}finally{$('predictBtn').disabled=false}};
+$('predictBtn').onclick=async()=>{if(!username){authOpen('login');return}if(!selectedFile){setMessage('Vui lòng chọn file CSV/TXT trước.',true);return}const submittedFile=selectedFile;let data=new FormData();data.append('file',submittedFile);data.append('preview','1');resetResult();$('predictBtn').disabled=true;progress(35,'Đang xử lý','Đang trích xuất đặc trưng...','processing');setMessage('',false);try{let result=await api('/api/predict',data,true);if(selectedFile!==submittedFile)return;renderResult(result);progress(100,'Đã hoàn tất',`Hoàn thành dự đoán. Đã có kết quả!`);setMessage('',false)}catch(err){if(selectedFile!==submittedFile)return;progress(0,'Có lỗi',err.message,'error');setMessage(err.message,true)}finally{$('predictBtn').disabled=false}};

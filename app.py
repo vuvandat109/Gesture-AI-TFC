@@ -152,7 +152,12 @@ def predict():
             extractor = MODEL.prepare
         labels = bundle.get('labels', KEY_TO_LABEL)
         values, data_source = reader(uploaded.read(), uploaded.filename)
-        probabilities = MODEL.predict_proba(extractor(values).reshape(1,-1))[0]
+        window = extractor(values)
+        probabilities = MODEL.predict_proba(window.reshape(1,-1))[0]
+        preview = {}
+        if tfc and request.form.get('preview') == '1':
+            # Same 178 normalized samples supplied to inference, in sensor order.
+            preview['signal'] = [[round(float(x), 4) for x in axis] for axis in window.reshape(6, 178)]
         ranked = sorted(zip(MODEL.classes_, probabilities), key=lambda pair: -pair[1])
         predictions = [{
             'key': str(c), 'label': labels[str(c)],
@@ -161,7 +166,7 @@ def predict():
         return jsonify(
             prediction=predictions[0]['label'], gesture_key=predictions[0]['key'],
             **test_metrics(INFO),
-            probabilities=predictions,
+            probabilities=predictions, **preview,
             # Legacy API clients still read the highest per-file probability.
             confidence=predictions[0]['probability'],
             status='UNCERTAIN' if max(probabilities) < 0.70 else 'OK',

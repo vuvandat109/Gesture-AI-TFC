@@ -86,6 +86,20 @@ class FunctionalTests(unittest.TestCase):
         """Valid 178x6 CSV -> 200 with five probabilities and finite confidence."""
         self.login();r=self.upload();self.assertEqual(r.status_code,200)
         self.assertEqual(len(r.json['probabilities']),5);self.assertTrue(0<=r.json['confidence']<=100)
+    def test_preview_uses_the_same_window_and_scores(self):
+        self.login()
+        normal = self.upload().get_json()
+        self.assertNotIn('signal', normal)
+        response = self.post('/api/predict', data={
+            'file': (io.BytesIO(csv_data()), 'test.csv'), 'preview': '1'
+        }, content_type='multipart/form-data')
+        self.assertEqual(response.status_code, 200)
+        preview = response.get_json()
+        raw = np.loadtxt(io.BytesIO(csv_data()), delimiter=',', skiprows=1)
+        np.testing.assert_allclose(preview['signal'], web.MODEL.prepare(raw), atol=5.1e-5)
+        for field in ('probabilities', 'confidence', 'gesture_key'):
+            self.assertEqual(preview[field], normal[field])
+
     def test_F14_no_file(self):
         """Authenticated upload without file -> 400."""
         self.login();self.assertEqual(self.post('/api/predict',data={}).status_code,400)

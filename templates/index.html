@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Gesture AI — Nhận diện cử chỉ</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='confidence2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='replay1') }}">
 </head>
 <body>
   <header class="topbar">
@@ -48,7 +48,7 @@
         <div class="progress-track"><div id="progressBar"></div></div>
         <div class="state-detail" id="stateDetail"><span class="small-check">i</span><span>{{ 'Đăng nhập, chọn CSV rồi dự đoán.' if model_ready else 'Hãy chạy train_real_model.py trước khi deploy.' }}</span></div>
       </div>
-      <div class="model-spacer"></div>
+      <div class="model-spacer"><canvas id="signalReplay" hidden aria-hidden="true"></canvas></div>
       <button id="predictBtn" class="predict-btn" {{ 'disabled' if not model_ready else '' }}><svg viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z" fill="white" stroke="none"/></svg><span>Chạy dự đoán</span></button>
       <p id="message" class="message" aria-live="polite"></p>
     </section>
@@ -80,6 +80,7 @@
     </div>
   </div>
   <script>window.__INITIAL_USER__ = {{ username|tojson }};</script>
-  <script src="{{ url_for('static', filename='app.js', v='hybrid2') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='replay1') }}"></script>
+  <script src="{{ url_for('static', filename='replay.js', v='1') }}"></script>
 </body>
 </html>
