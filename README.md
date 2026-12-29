@@ -31,7 +31,7 @@ The project builds on [Gesture-AI-Web](https://github.com/vuvandat109/Gesture-AI
 - Five-class gesture classification: **Up, Down, Left, Right, Circle**.
 - Six sensor channels: three accelerometer axes and three gyroscope axes.
 - **CSV**, **TXT**, and Sensor Logger **ZIP** uploads.
-- Predicted gesture, confidence percentage, and probabilities for all five classes.
+- Predicted gesture, held-out model accuracy, and five probabilities for the selected file.
 - Account registration, login, and logout; Werkzeug password hashing and CSRF-token checks.
 - SQLite for local development and PostgreSQL for durable account storage.
 - Flask JSON API, browser interface, automated tests, and Docker-based deployment.
@@ -137,7 +137,7 @@ For local development, the application uses SQLite if `DATABASE_URL` is not conf
 2. Sign in using your account credentials.
 3. Select a supported sensor recording.
 4. Choose **Run prediction**.
-5. Review the predicted class, confidence, and all class probabilities.
+5. Review the predicted class and its five class probabilities. The model accuracy is measured on the held-out test set and stays the same across uploads.
 
 ### Supported input formats
 
@@ -162,6 +162,8 @@ The application upload limit is **5 MiB locally** or **4 MiB on Vercel**. Upload
 | `POST` | `/api/predict` | Classify a sensor file | Yes |
 
 All `POST` requests require the current session's `X-CSRF-Token` header. Registration and login accept JSON credentials; prediction accepts a multipart upload under the `file` field. Successful registration does not log in automatically.
+
+Both `GET /api/health` and `POST /api/predict` return `accuracy` in percent, `test_correct` and `test_samples` from the loaded TF-C evaluation. These fields are null when the evaluation is missing or inconsistent. The health field `heldout_test_accuracy` is the original fraction. For compatibility, the prediction API retains `confidence` as the top class probability. The interface displays the model accuracy separately from the file's five probabilities.
 
 For deployment verification, request `GET /api/health`. A healthy model reports `model_ready: true`; persistent PostgreSQL storage reports `account_storage: "postgresql"`. The health endpoint alone does not prove that registration and persistence work end-to-end.
 

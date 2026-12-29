@@ -46,7 +46,12 @@ function progress(amount,status,description,type=''){ $('progressBar').style.wid
 const GESTURE_ICONS = new Set(['right','left','up','down','circle']);
 function renderResult(result){
   $('prediction').textContent = result.prediction;
-  $('confidence').textContent = result.confidence.toFixed(1) + '%';
+  const available = Number.isFinite(result.accuracy) && result.test_samples > 0;
+  $('accuracy').textContent = available
+    ? result.accuracy.toFixed(2).replace('.', ',') + '%' : '—';
+  $('testCount').textContent = available
+    ? `Đúng ${result.test_correct}/${result.test_samples.toLocaleString('vi-VN')} mẫu kiểm thử`
+    : 'Chưa có số liệu kiểm thử';
   const key = GESTURE_ICONS.has(result.gesture_key) ? result.gesture_key : 'none';
   const icon = $('gestureImage');
   icon.src = '/static/gestures/' + key + '.svg';
@@ -61,7 +66,7 @@ function renderResult(result){
     let track=document.createElement('div');track.className='prob-track';
     let fill=document.createElement('div');fill.className='prob-fill';
     fill.style.width=Math.max(0,Math.min(100,p.probability))+'%';track.appendChild(fill);
-    let value=document.createElement('span');value.className='prob-value';value.textContent=p.probability.toFixed(1)+'%';
+    let value=document.createElement('span');value.className='prob-value';value.textContent=p.probability.toFixed(1).replace('.', ',')+'%';
     row.append(name,track,value);$('probabilities').append(row);
   });
 }

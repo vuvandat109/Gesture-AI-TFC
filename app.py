@@ -13,7 +13,7 @@ from account_store import AccountStore, DuplicateUsername
 import psycopg
 from sensor_input import read_accelerometer, MAX_UPLOAD_BYTES, ALLOWED_EXTENSIONS
 from sensor_model import read_motion, motion_features
-from tfc_model import prepare_window, TFCInference, TunedTFCInference
+from tfc_model import prepare_window, TFCInference, TunedTFCInference, test_metrics
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -68,7 +68,12 @@ def too_large(e):
 
 @app.get('/')
 def index():
-    return render_template('index.html', csrf_token=token(), username=session.get('username'), model_name=INFO['model_name'], model_ready=MODEL is not None, account_backend=accounts.backend, test_accuracy=round(INFO.get('heldout_test_accuracy', 0)*100, 1) if MODEL is not None else None)
+    return render_template(
+        'index.html', csrf_token=token(), username=session.get('username'),
+        model_name=INFO['model_name'], model_ready=MODEL is not None,
+        account_backend=accounts.backend,
+        **test_metrics(INFO if MODEL is not None else None),
+    )
 
 @app.get('/api/health')
 def health():
@@ -78,6 +83,7 @@ def health():
         model_version=INFO.get('finetuned_sha256'),
         heldout_test_accuracy=INFO.get('heldout_test_accuracy'),
         heldout_test_macro_f1=INFO.get('heldout_test_macro_f1'),
+        **test_metrics(INFO if MODEL is not None else None),
     )
 
 @app.post('/api/register')
@@ -151,7 +157,10 @@ def predict():
         } for c, p in ranked]
         return jsonify(
             prediction=predictions[0]['label'], gesture_key=predictions[0]['key'],
-            confidence=predictions[0]['probability'], probabilities=predictions,
+            **test_metrics(INFO),
+            probabilities=predictions,
+            # Legacy API clients still read the highest per-file probability.
+            confidence=predictions[0]['probability'],
             rows=len(values), model_name=INFO['model_name'], real_data=True,
             model_version=INFO.get('finetuned_sha256'),
             input_format=data_source, gyro_used_by_model=sensor6,

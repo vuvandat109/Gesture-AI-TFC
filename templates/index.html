@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Gesture AI — Nhận diện cử chỉ</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='accuracy1') }}">
 </head>
 <body>
   <header class="topbar">
@@ -57,12 +57,22 @@
     <section class="panel result-panel">
       <div class="heading"><div class="heading-icon"><svg viewBox="0 0 24 24"><rect x="4" y="12" width="3" height="8" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="6" width="3" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="16" y="2" width="3" height="18" rx="1" fill="currentColor" stroke="none"/></svg></div><h2>Kết quả</h2></div>
       <div class="prediction-card" aria-live="polite">
-        <div class="pred-info"><div class="small-title">Cử chỉ</div><h1 id="prediction">Chưa có</h1><div class="confidence-label">Confidence</div><div class="confidence" id="confidence">--%</div></div>
+        <div class="pred-info">
+          <div class="small-title">Cử chỉ dự đoán</div>
+          <h1 id="prediction">Chưa có</h1>
+        </div>
         <div class="gesture-art" id="gestureArt"><img id="gestureImage" src="{{ url_for('static', filename='gestures/none.svg') }}" alt="Chưa có cử chỉ được dự đoán" width="96" height="96"></div>
+        <div class="accuracy-summary">
+          <div>
+            <div class="accuracy-label">Độ chính xác của mô hình</div>
+            <div id="testCount">{% if accuracy is not none %}Đúng {{ test_correct }}/{{ "{:,}".format(test_samples)|replace(",", ".") }} mẫu kiểm thử{% else %}Chưa có số liệu kiểm thử{% endif %}</div>
+          </div>
+          <strong id="accuracy">{{ ('%.2f'|format(accuracy)|replace('.', ',')) ~ '%' if accuracy is not none else '—' }}</strong>
+        </div>
       </div>
-      <h3 class="alternatives-title">Xác suất các cử chỉ khác
-</h3>
+      <h3 class="alternatives-title">Xác suất 5 cử chỉ cho tệp đã chọn</h3>
       <div id="probabilities" class="probabilities"><p class="result-placeholder">Tải file rồi nhấn Chạy dự đoán.</p></div>
+    </section>
   </main>
 
   <div id="authOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -75,6 +85,6 @@
     </div>
   </div>
   <script>window.__INITIAL_USER__ = {{ username|tojson }};</script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='accuracy1') }}"></script>
 </body>
 </html>

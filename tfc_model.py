@@ -8,6 +8,26 @@ from torch.nn import functional as F
 
 CLASSES = ['up', 'down', 'left', 'right', 'circle']
 
+def test_metrics(info):
+    """Return the installed TF-C release's held-out accuracy in percent."""
+    missing = {"accuracy": None, "test_correct": None, "test_samples": None}
+    if not info:
+        return missing
+    counts = np.asarray(info.get("test_confusion_matrix"))
+    if (counts.shape != (len(CLASSES), len(CLASSES))
+            or counts.dtype.kind not in "iu" or (counts < 0).any()):
+        return missing
+    total = int(counts.sum())
+    correct = int(counts.trace())
+    recorded = info.get("heldout_test_accuracy")
+    if (total <= 0 or total != info.get("test_samples")
+            or not isinstance(recorded, (int, float))
+            or not np.isclose(correct / total, recorded, rtol=0, atol=1e-8)):
+        return missing
+    return {"accuracy": round(100 * correct / total, 2),
+            "test_correct": correct, "test_samples": total}
+
+
 def reshape_window(raw):
     x = np.asarray(raw, dtype=np.float32)
     if x.ndim != 2 or x.shape[1] != 6 or not np.isfinite(x).all() or len(x)<20:

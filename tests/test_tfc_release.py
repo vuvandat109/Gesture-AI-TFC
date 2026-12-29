@@ -12,7 +12,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).parent))
-from tfc_model import CLASSES, GestureTFC, TFCInference, prepare_window
+from tfc_model import CLASSES, GestureTFC, TFCInference, prepare_window, test_metrics as release_metrics
 import test_application as application_tests
 
 csv_data = application_tests.csv_data
@@ -67,6 +67,24 @@ class TrainedReleaseTests(unittest.TestCase):
         health = case.client.get('/api/health').get_json()
         self.assertEqual(health['model_version'], bundle['info']['finetuned_sha256'])
         self.assertEqual(result['model_version'], health['model_version'])
+        saved = np.load(ROOT / 'models/test_predictions.npz')
+        correct = int((saved['probabilities'].argmax(1) == saved['labels']).sum())
+        total = len(saved['labels'])
+        for payload in (health, result):
+            self.assertEqual(payload['test_correct'], correct)
+            self.assertEqual(payload['test_samples'], total)
+            self.assertEqual(payload['accuracy'], round(100 * correct / total, 2))
+        html = case.client.get('/').get_data(as_text=True)
+        self.assertIn(f"{result['accuracy']:.2f}".replace('.', ',') + '%', html)
+        self.assertNotIn('id="confidence"', html)
+
+    def test_accuracy_is_not_a_prediction_score(self):
+        report = {'test_confusion_matrix': np.eye(5, dtype=int).tolist(),
+                  'heldout_test_accuracy': 1.0, 'test_samples': 5}
+        self.assertEqual(release_metrics(report)['accuracy'], 100)
+        for invalid in (None, {}, dict(report, test_samples=0),
+                        dict(report, heldout_test_accuracy=0.6)):
+            self.assertIsNone(release_metrics(invalid)['accuracy'])
 
     def test_report_matches_saved_test_predictions(self):
         report = json.loads((ROOT / 'models/training_report.json').read_text())
